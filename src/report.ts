@@ -115,7 +115,7 @@ function renderMarkdown(
     md.push("|---|---|---|---|---|");
     for (const f of findings) {
       const icon = f.severity === "error" ? "🔴" : "🟡";
-      const loc = `${f.file}:${f.line}`.replace(/`/g, "\\`");
+      const loc = `${f.file}:${f.line}`.replace(/`/g, "\\`").replace(/\|/g, "\\|");
       md.push(`| ${icon} | \`${loc}\` | ${f.feature} | \`${f.ruleId}\` | ${f.sep} |`);
     }
     md.push("");

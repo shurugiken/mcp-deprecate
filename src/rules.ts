@@ -53,7 +53,7 @@ export interface Rule {
   docs: string;
 }
 
-/** The spec revision this tool targets (RC locked 2026-05-21; final published 2026-07-28). */
+/** The spec revision this tool targets — the 2026-07-28 release candidate. */
 export const SPEC_TARGET = "2026-07-28";
 
 /**
@@ -80,7 +80,7 @@ export const rules: Rule[] = [
     replacement:
       "Use explicit, server-minted handles (e.g. a task handle or session token returned by a tool) passed back as ordinary tool arguments on later calls. Do not rely on per-connection server state.",
     confidence: "high",
-    patterns: ["Mcp-Session-Id", "mcp-session-id", "MCP-SESSION-ID"],
+    patterns: ["Mcp-Session-Id(?![\\w-])", "mcp-session-id(?![\\w-])", "MCP-SESSION-ID(?![\\w-])"],
     docs: CHANGELOG,
   },
   {
@@ -113,7 +113,7 @@ export const rules: Rule[] = [
     replacement:
       "Drop ping-based liveness checks; rely on ordinary request/response and transport-level health. There is no protocol-level ping in the stateless model.",
     confidence: "high",
-    patterns: ["PingRequestSchema"],
+    patterns: ["PingRequestSchema", "method[^\\n]{0,8}[\"']ping[\"']"],
     docs: CHANGELOG,
   },
   {
@@ -177,7 +177,7 @@ export const rules: Rule[] = [
     replacement:
       "A broken response stream loses the in-flight request; re-issue it as a new request with a new request ID. Do not depend on Last-Event-ID resumption.",
     confidence: "high",
-    patterns: ["Last-Event-ID", "last-event-id", "LAST-EVENT-ID"],
+    patterns: ["Last-Event-ID(?![\\w-])", "last-event-id(?![\\w-])", "LAST-EVENT-ID(?![\\w-])"],
     docs: CHANGELOG,
   },
   {
@@ -252,8 +252,8 @@ export const rules: Rule[] = [
     replacement:
       "Return -32602 (Invalid Params) for a missing resource, aligning with the JSON-RPC 2.0 specification. (The unrelated -32001/-32003/-32004 renumbering is covered separately under SEP-2575.)",
     confidence: "medium",
-    patterns: ["(?<![\\w -])-32002(?![\\w.])"],
-    // The changelog prose omits the SEP number; link the PR so users can verify.
+    patterns: ["(?<![\\w-])-32002(?![\\w.])"],
+    // The changelog prose does not cite a SEP inline; SEP-2164 is confirmed via the linked PR.
     docs: "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2164",
   },
 
@@ -285,7 +285,7 @@ export const rules: Rule[] = [
     summary:
       "The Roots feature is deprecated (annotation-only, still functional). New implementations should not adopt it.",
     replacement:
-      "Pass directories or files via tool parameters, resource URIs, or server configuration instead of Roots.",
+      "Pass directories or files via tool parameters, resource URIs, or server configuration instead of Roots. Note: server-initiated roots/list (a server using ListRootsRequestSchema to call the client) is REMOVED under SEP-2322 — breaking, not merely deprecated; only client-side Roots support is deprecated-but-functional.",
     confidence: "high",
     patterns: ["ListRootsRequestSchema"],
     docs: CHANGELOG,
@@ -315,7 +315,7 @@ export const rules: Rule[] = [
     summary:
       "The HTTP+SSE transport (deprecated since 2025-03-26) is reclassified as Deprecated under the feature lifecycle policy.",
     replacement:
-      "Migrate to the Streamable HTTP transport. Its earliest removal is accelerated — 3 months after SEP-2596 reaches Final, not the standard 12-month window.",
+      "Migrate to the Streamable HTTP transport. This transport was already informally deprecated as of 2025-03-26 — before the lifecycle policy existed — so removal is eligible 3 months after SEP-2596 reaches Final (the 12-month clock was effectively served informally).",
     confidence: "high",
     patterns: ["(?<![\\w])SSEServerTransport", "(?<![\\w])SSEClientTransport"],
     docs: CHANGELOG,
@@ -332,7 +332,7 @@ export const rules: Rule[] = [
     replacement:
       'Omit includeContext or use "none".',
     confidence: "medium",
-    patterns: ["[\"']?includeContext[\"']?\\s*[:=]\\s*[\"'](thisServer|allServers)[\"']"],
+    patterns: ["(?<![\\w])[\"']?includeContext[\"']?\\s*[:=]\\s*[\"'](thisServer|allServers)[\"']"],
     docs: CHANGELOG,
   },
 ];

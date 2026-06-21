@@ -39,9 +39,10 @@ runs:
         MCP_PATH: ${{ inputs.path }}
         MCP_FORMAT: ${{ inputs.format }}
         MCP_FAIL_ON: ${{ inputs.fail-on }}
+        MCP_ADVISORIES: ${{ inputs.advisories == 'false' && '--no-advisories' || '' }}
       run: >
         npx -y "mcp-deprecate@${MCP_VERSION:-latest}"
         "${MCP_PATH}"
         --format "${MCP_FORMAT}"
         --fail-on "${MCP_FAIL_ON}"
-        ${{ inputs.advisories == 'false' && '--no-advisories' || '' }}
+        ${MCP_ADVISORIES}

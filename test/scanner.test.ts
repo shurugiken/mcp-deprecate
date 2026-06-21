@@ -22,8 +22,11 @@ describe("scanContent", () => {
 
   it("matches the -32002 error code precisely", () => {
     expect(scanContent("return error(-32002)", "x.ts")).toHaveLength(1);
+    expect(scanContent("return -32002", "x.ts")).toHaveLength(1); // space before the minus must still fire
+    expect(scanContent("const code = -32002", "x.ts")).toHaveLength(1);
     expect(scanContent("return error(-320021)", "x.ts")).toHaveLength(0);
     expect(scanContent("return error(-32602)", "x.ts")).toHaveLength(0);
+    expect(scanContent("foo-32002", "x.ts")).toHaveLength(0); // hyphen-prefixed identifier
   });
 
   it("treats deprecated features as warnings", () => {
@@ -96,6 +99,7 @@ describe("precision — no false positives", () => {
     // wildcard-bridge and prefixed-identifier false positives must stay clean
     expect(scanContent('{ includeContext: "none", serverType: "thisServer" }', "x.ts")).toHaveLength(0);
     expect(scanContent('includeContextField = "thisServer"', "x.ts")).toHaveLength(0);
+    expect(scanContent('xincludeContext = "thisServer"', "x.ts")).toHaveLength(0);
     expect(scanContent('includeContext: "thisServer"', "x.ts")[0]!.ruleId).toBe(
       "mcp-2596-include-context",
     );
@@ -131,6 +135,11 @@ describe("precision — no false positives", () => {
     expect(scanContent('"see logging/setLevel.yaml"', "x.ts")).toHaveLength(0);
     expect(scanContent('"notifications/roots/list_changed.md"', "x.ts")).toHaveLength(0);
     expect(scanContent('"resources/subscribe.ts"', "x.ts")).toHaveLength(0);
+  });
+
+  it("flags a raw ping method string only in method context", () => {
+    expect(scanContent('client.request({ method: "ping" })', "x.ts")[0]!.ruleId).toBe("mcp-2575-ping");
+    expect(scanContent('const label = "ping";', "x.ts")).toHaveLength(0);
   });
 
   it("reports the leftmost match column when a rule has several patterns", () => {
