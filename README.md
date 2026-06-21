@@ -5,7 +5,7 @@
 
 Scan an MCP server for protocol features **deprecated or removed by the [2026-07-28 specification release candidate](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/)**, and get a dated migration checklist.
 
-The 2026-07-28 RC is the largest revision of the Model Context Protocol since launch — it makes the protocol stateless, removes the `initialize` handshake and `Mcp-Session-Id`, and deprecates Roots, Sampling, and Logging. The spec ships the deprecation list as prose with a [12-month feature-lifecycle policy](https://modelcontextprotocol.io/specification/draft/deprecated), but no tooling to find where your code is affected. `mcp-deprecate` is that tooling.
+The 2026-07-28 RC is the largest revision of the Model Context Protocol since launch — it makes the protocol stateless, removes the `initialize` handshake and `Mcp-Session-Id`, and deprecates Roots, Sampling, and Logging. The spec ships the deprecation list as prose with a [12-month feature-lifecycle policy](https://modelcontextprotocol.io/community/feature-lifecycle), but no tooling to find where your code is affected. `mcp-deprecate` is that tooling.
 
 It ships as three surfaces over one rule engine: a **CLI**, a **GitHub Action** CI gate, and an **MCP server**.
 
@@ -15,8 +15,8 @@ Two severities, and the difference matters:
 
 | Severity | Meaning | Examples |
 |---|---|---|
-| 🔴 **error** | **Removed** in the RC — breaking against a final-spec server | `Mcp-Session-Id`, the `initialize` handshake, `logging/setLevel`, `resources/subscribe`, `tasks/list`, error code `-32002`, server-initiated `sampling/createMessage` |
-| 🟡 **warning** | **Deprecated** — still works, but removable no sooner than 12 months out | Roots, Sampling, Logging, the HTTP+SSE transport, `includeContext: "thisServer"/"allServers"` |
+| 🔴 **error** | **Removed** in the RC — breaking against a final-spec server | `Mcp-Session-Id`, the `initialize` handshake, `logging/setLevel`, `resources/subscribe`, `tasks/list`, error code `-32002`, server-initiated `sampling/createMessage` (and others — run `list_rules`) |
+| 🟡 **warning** | **Deprecated** — still works, removable no sooner than 12 months out (HTTP+SSE transport is shorter — 3 months) | Roots, Sampling, Logging, the HTTP+SSE transport, `includeContext: "thisServer"/"allServers"` |
 
 It also prints a **manual-review checklist** for changes that have no reliable static signature (e.g. the new required `resultType` field, `server/discover`, `CacheableResult` fields). Every rule cites its originating SEP.
 

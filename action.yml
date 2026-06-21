@@ -32,7 +32,7 @@ runs:
     # repository being scanned is present in the workspace.
     - uses: actions/setup-node@v4
       with:
-        node-version: "22"
+        node-version: "20"
     - shell: bash
       env:
         MCP_VERSION: ${{ inputs.version }}
@@ -40,9 +40,8 @@ runs:
         MCP_FORMAT: ${{ inputs.format }}
         MCP_FAIL_ON: ${{ inputs.fail-on }}
         MCP_ADVISORIES: ${{ inputs.advisories == 'false' && '--no-advisories' || '' }}
-      run: >
-        npx -y "mcp-deprecate@${MCP_VERSION:-latest}"
-        "${MCP_PATH}"
-        --format "${MCP_FORMAT}"
-        --fail-on "${MCP_FAIL_ON}"
-        ${MCP_ADVISORIES}
+      run: |
+        case "${MCP_VERSION:-latest}" in
+          *[!A-Za-z0-9._@/^~+*-]*) echo "mcp-deprecate: 'version' input contains unsupported characters" >&2; exit 1 ;;
+        esac
+        npx -y "mcp-deprecate@${MCP_VERSION:-latest}" "${MCP_PATH}" --format "${MCP_FORMAT}" --fail-on "${MCP_FAIL_ON}" ${MCP_ADVISORIES}

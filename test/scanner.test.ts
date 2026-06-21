@@ -140,6 +140,16 @@ describe("precision — no false positives", () => {
   it("flags a raw ping method string only in method context", () => {
     expect(scanContent('client.request({ method: "ping" })', "x.ts")[0]!.ruleId).toBe("mcp-2575-ping");
     expect(scanContent('const label = "ping";', "x.ts")).toHaveLength(0);
+    expect(scanContent('if (req.method === "ping") {}', "x.ts")).toHaveLength(0);
+    expect(scanContent('x.method = "ping"', "x.ts")).toHaveLength(0);
+  });
+
+  it("strips multi-line block comments across lines", () => {
+    const jsdoc = ["/**", " * we removed logging/setLevel here", " * and Mcp-Session-Id", " */", "const x = 1;"].join(
+      "\n",
+    );
+    expect(scanContent(jsdoc, "x.ts")).toHaveLength(0);
+    expect(scanContent("/* uses tasks/list */ doThing();", "x.ts")).toHaveLength(0);
   });
 
   it("reports the leftmost match column when a rule has several patterns", () => {

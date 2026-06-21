@@ -30,6 +30,8 @@ const DEFAULT_EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".jso
 // asset or huge generated .json into memory. An explicitly-passed file that is
 // oversized or not a regular file raises an error instead of silently scanning.
 const MAX_FILE_BYTES = 2_000_000;
+// Hidden directories (names starting with ".") are skipped unconditionally by
+// walk(); this set covers the common non-hidden build/dependency directories.
 const DEFAULT_IGNORE = new Set([
   "node_modules",
   "dist",
@@ -38,8 +40,6 @@ const DEFAULT_IGNORE = new Set([
   "coverage",
   "vendor",
   "__pycache__",
-  ".next",
-  ".turbo",
 ]);
 
 // Pre-compile patterns once. A line matching ANY pattern flags the rule a single time.
@@ -58,48 +58,76 @@ function extOf(file: string): string {
 }
 
 /**
- * Remove the comment portion of a single line so a migration note like
- * `// we removed logging/setLevel` does not register as a finding. String-aware
- * (won't cut at `//` inside a quoted string such as a URL); single-line only.
+ * Strip comment text from source so a deprecated token mentioned only in a
+ * comment is not reported. Tracks multi-line block comments (`/* ... *​/`) across
+ * lines and is string-aware for `//` and `#` line comments. (Multi-line template
+ * literals are not tracked — a rare single-line-only edge case.)
  */
-function stripComments(line: string, ext: string): string {
-  if (ext === ".json") return line;
+function stripCommentsForContent(content: string, ext: string): string[] {
+  const rawLines = content.split(/\r?\n/);
+  if (ext === ".json") return rawLines;
   const py = ext === ".py";
-  let quote = "";
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quote) {
-      if (c === "\\") {
-        i++;
+  const out: string[] = [];
+  let inBlock = false;
+
+  for (const original of rawLines) {
+    let line = original;
+
+    // Continue a block comment opened on a previous line.
+    if (!py && inBlock) {
+      const end = line.indexOf("*/");
+      if (end === -1) {
+        out.push("");
         continue;
       }
-      if (c === quote) quote = "";
-      continue;
+      line = " ".repeat(end + 2) + line.slice(end + 2);
+      inBlock = false;
     }
-    if (c === '"' || c === "'" || c === "`") {
-      quote = c;
-      continue;
-    }
-    if (py) {
-      if (c === "#") return line.slice(0, i);
-    } else {
-      if (c === "/" && line[i + 1] === "/") return line.slice(0, i);
-      if (c === "/" && line[i + 1] === "*") {
+
+    let quote = "";
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (quote) {
+        if (c === "\\") {
+          i++;
+          continue;
+        }
+        if (c === quote) quote = "";
+        continue;
+      }
+      if (c === '"' || c === "'" || c === "`") {
+        quote = c;
+        continue;
+      }
+      if (py) {
+        if (c === "#") {
+          line = line.slice(0, i);
+          break;
+        }
+      } else if (c === "/" && line[i + 1] === "/") {
+        line = line.slice(0, i);
+        break;
+      } else if (c === "/" && line[i + 1] === "*") {
         const end = line.indexOf("*/", i + 2);
-        if (end === -1) return line.slice(0, i);
+        if (end === -1) {
+          line = line.slice(0, i);
+          inBlock = true;
+          break;
+        }
         // Blank the block in place to preserve column positions.
         line = line.slice(0, i) + " ".repeat(end + 2 - i) + line.slice(end + 2);
         i = end + 1;
       }
     }
+    out.push(line);
   }
-  return line;
+  return out;
 }
 
 /** Scan a single source string. `file` is the label attached to findings. */
 export function scanContent(content: string, file: string): Finding[] {
   const ext = extOf(file);
-  const lines = content.split(/\r?\n/).map((l) => stripComments(l, ext));
+  const lines = stripCommentsForContent(content, ext);
   const out: Finding[] = [];
   for (const { rule, regexes } of compiled) {
     for (let i = 0; i < lines.length; i++) {

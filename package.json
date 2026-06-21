@@ -45,6 +45,10 @@
     "type": "git",
     "url": "git+https://github.com/shurugiken/mcp-deprecate.git"
   },
+  "homepage": "https://github.com/shurugiken/mcp-deprecate#readme",
+  "bugs": {
+    "url": "https://github.com/shurugiken/mcp-deprecate/issues"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
     "zod": "^3.23.8"

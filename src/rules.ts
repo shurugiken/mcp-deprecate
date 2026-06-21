@@ -58,7 +58,8 @@ export const SPEC_TARGET = "2026-07-28";
 
 /**
  * Default minimum window (months) a feature stays Deprecated before removal (SEP-2596).
- * Some features have accelerated windows — e.g. the HTTP+SSE transport is 3 months.
+ * Some features have explicitly shortened windows — e.g. the HTTP+SSE transport is
+ * removable three months after SEP-2596 reaches Final (see mcp-2596-http-sse-transport).
  */
 export const DEPRECATION_WINDOW_MONTHS = 12;
 
@@ -113,7 +114,7 @@ export const rules: Rule[] = [
     replacement:
       "Drop ping-based liveness checks; rely on ordinary request/response and transport-level health. There is no protocol-level ping in the stateless model.",
     confidence: "high",
-    patterns: ["PingRequestSchema", "method[^\\n]{0,8}[\"']ping[\"']"],
+    patterns: ["PingRequestSchema", "(?<![.\\w])method(?![.\\w])[^\\n]{0,8}[\"']ping[\"']"],
     docs: CHANGELOG,
   },
   {
@@ -315,7 +316,7 @@ export const rules: Rule[] = [
     summary:
       "The HTTP+SSE transport (deprecated since 2025-03-26) is reclassified as Deprecated under the feature lifecycle policy.",
     replacement:
-      "Migrate to the Streamable HTTP transport. This transport was already informally deprecated as of 2025-03-26 — before the lifecycle policy existed — so removal is eligible 3 months after SEP-2596 reaches Final (the 12-month clock was effectively served informally).",
+      "Migrate to the Streamable HTTP transport. Earliest removal: three months after SEP-2596 reaches Final (set explicitly in SEP-2596, not the standard 12-month window; see the deprecated features registry for the date).",
     confidence: "high",
     patterns: ["(?<![\\w])SSEServerTransport", "(?<![\\w])SSEClientTransport"],
     docs: CHANGELOG,
