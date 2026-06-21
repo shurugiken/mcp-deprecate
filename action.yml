@@ -21,6 +21,10 @@ inputs:
     description: "npm version or dist-tag of mcp-deprecate to run."
     required: false
     default: "latest"
+  advisories:
+    description: "Include the manual-review advisory checklist (true) or hide it (false)."
+    required: false
+    default: "true"
 runs:
   using: "composite"
   steps:
@@ -31,7 +35,8 @@ runs:
         MCP_FORMAT: ${{ inputs.format }}
         MCP_FAIL_ON: ${{ inputs.fail-on }}
       run: >
-        npx -y "mcp-deprecate@${MCP_VERSION}"
+        npx -y "mcp-deprecate@${MCP_VERSION:-latest}"
         "${MCP_PATH}"
         --format "${MCP_FORMAT}"
         --fail-on "${MCP_FAIL_ON}"
+        ${{ inputs.advisories == 'false' && '--no-advisories' || '' }}

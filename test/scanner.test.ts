@@ -110,4 +110,21 @@ describe("precision — no false positives", () => {
     expect(changed).toHaveLength(1);
     expect(changed[0]!.ruleId).toBe("mcp-2575-roots-list-changed");
   });
+
+  it("anchors elicitationId to a word boundary", () => {
+    expect(scanContent("obj.elicitationIdType = 1", "x.ts")).toHaveLength(0);
+    expect(scanContent('"elicitationId"', "x.ts")[0]!.ruleId).toBe("mcp-2322-elicitation-complete");
+  });
+
+  it("does not fire on invented sub-paths of tasks methods", () => {
+    expect(scanContent('"tasks/list/summary"', "x.ts")).toHaveLength(0);
+    expect(scanContent('"tasks/result/data"', "x.ts")).toHaveLength(0);
+  });
+
+  it("reports the leftmost match column when a rule has several patterns", () => {
+    const f = scanContent("SetLevelRequestSchema && logging/setLevel", "x.ts");
+    expect(f).toHaveLength(1);
+    expect(f[0]!.ruleId).toBe("mcp-2575-logging-setlevel");
+    expect(f[0]!.column).toBe(1);
+  });
 });

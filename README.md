@@ -5,7 +5,7 @@
 
 Scan an MCP server for protocol features **deprecated or removed by the [2026-07-28 specification release candidate](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/)**, and get a dated migration checklist.
 
-The 2026-07-28 RC is the largest revision of the Model Context Protocol since launch — it makes the protocol stateless, removes the `initialize` handshake and `Mcp-Session-Id`, and deprecates Roots, Sampling, and Logging. The spec ships the deprecation list as prose with a [12-month feature-lifecycle policy](https://modelcontextprotocol.io/specification/draft/changelog), but no tooling to find where your code is affected. `mcp-deprecate` is that tooling.
+The 2026-07-28 RC is the largest revision of the Model Context Protocol since launch — it makes the protocol stateless, removes the `initialize` handshake and `Mcp-Session-Id`, and deprecates Roots, Sampling, and Logging. The spec ships the deprecation list as prose with a [12-month feature-lifecycle policy](https://modelcontextprotocol.io/specification/draft/deprecated), but no tooling to find where your code is affected. `mcp-deprecate` is that tooling.
 
 It ships as three surfaces over one rule engine: a **CLI**, a **GitHub Action** CI gate, and an **MCP server**.
 
@@ -41,7 +41,7 @@ $ mcp-deprecate ./src
           MCP is now stateless: the initialize / notifications/initialized handshake is removed.
           → Carry protocol version, client identity, and capabilities in _meta on every request.
 
-Summary: 14 error(s), 6 warning(s) across 1 file(s).
+Summary: 1 error(s), 0 warning(s) across 1 file(s).
 ```
 
 | Option | Default | Description |
@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: shurugiken/mcp-deprecate@v1
+      - uses: shurugiken/mcp-deprecate@v1 # pin to a released tag
         with:
           path: "src"
           fail-on: "error"   # use "warning" for a strict gate
@@ -108,7 +108,7 @@ console.log(summarize(findings)); // { errors, warnings, total, filesWithFinding
 
 Detection is **signature-based**: distinctive protocol method strings (`logging/setLevel`), headers (`Mcp-Session-Id`), error codes (`-32002`), and official TypeScript SDK schema symbols (`InitializeRequestSchema`). This favors precision over recall — **a clean scan is not a proof of compatibility**, only the absence of known high-signal markers. Scans `.ts/.tsx/.js/.jsx/.mjs/.cjs/.py/.json`.
 
-Known limits: comments are stripped before matching (a feature named only in a comment won't flag); raw method-string calls like `{ method: "ping" }` are not detected; symlinked files and files over 2 MB are skipped during directory walks; the library entrypoint is ESM-only.
+Known limits: comments are stripped before matching, but only single-line ones — Python triple-quoted docstrings aren't tracked; raw method-string calls like `{ method: "ping" }` and values split across lines (`includeContext:` with the value on the next line) are not detected; symlinked files and files over 2 MB are skipped; the library entrypoint is ESM-only. The MCP server reads whatever path its client asks for, so grant it only to trusted clients.
 
 **Roadmap:** AST-based call-site analysis (ts-morph), deeper Python SDK coverage, and a runtime prober that boots a server and checks advertised capabilities against the RC.
 

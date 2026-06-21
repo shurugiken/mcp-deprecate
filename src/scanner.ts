@@ -104,14 +104,13 @@ export function scanContent(content: string, file: string): Finding[] {
   for (const { rule, regexes } of compiled) {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
+      // Use the leftmost match across this rule's patterns so the reported
+      // column points at the first offending token on the line.
       let hit: RegExpExecArray | null = null;
       for (const re of regexes) {
         re.lastIndex = 0;
         const m = re.exec(line);
-        if (m) {
-          hit = m;
-          break;
-        }
+        if (m && (hit === null || m.index < hit.index)) hit = m;
       }
       if (hit) {
         out.push({
@@ -149,7 +148,9 @@ export async function scanPath(target: string, opts: ScanOptions = {}): Promise<
     await walk(target, files, exts, ignore);
   } else {
     base = path.dirname(target);
-    files.push(target);
+    // Honor an explicit file, but still guard against non-regular files
+    // (named pipes, devices) and oversized files to avoid hangs / OOM.
+    if (stat.isFile() && stat.size <= MAX_FILE_BYTES) files.push(target);
   }
 
   const findings: Finding[] = [];

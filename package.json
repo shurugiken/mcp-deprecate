@@ -27,6 +27,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "prepare": "npm run build",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -42,7 +43,7 @@
   "author": "Kwashawn Warren",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shurugiken/mcp-deprecate.git"
+    "url": "git+https://github.com/shurugiken/mcp-deprecate.git"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

@@ -192,18 +192,18 @@ export const rules: Rule[] = [
     replacement:
       "Under MRTR the client learns an out-of-band outcome by retrying the original request. Encode any correlation identifier you need in requestState instead of elicitationId.",
     confidence: "high",
-    patterns: ["notifications/elicitation/complete", "elicitationId"],
+    patterns: ["notifications/elicitation/complete", "elicitationId\\b"],
     docs: CHANGELOG,
   },
   {
     id: "mcp-2322-server-initiated",
-    feature: "Server-initiated requests (sampling/createMessage, roots/list, elicitation/create)",
+    feature: "Server-initiated requests (sampling/createMessage, elicitation/create)",
     kind: "removed",
     severity: "error",
     sep: "SEP-2322",
     specVersion: SPEC_TARGET,
     summary:
-      "Server-initiated requests are replaced by the Multi Round-Trip Requests (MRTR) pattern. Servers no longer push roots/list, sampling/createMessage, or elicitation/create at the client.",
+      "Server-initiated requests are replaced by the Multi Round-Trip Requests (MRTR) pattern. Servers no longer push sampling/createMessage or elicitation/create at the client. (Server-initiated roots/list is likewise replaced; Roots usage is surfaced by the Roots deprecation rule rather than flagged here, since a bare roots/list string cannot be told apart from compliant deprecated-Roots usage.)",
     replacement:
       "Return an InputRequiredResult (resultType: \"input_required\") whose inputRequests carries what you need; the client replies with inputResponses on a retry of the original request.",
     confidence: "medium",
@@ -222,7 +222,7 @@ export const rules: Rule[] = [
     replacement:
       "Track task handles you returned rather than listing them. Use tasks/get to poll, tasks/update for client-to-server input, and tasks/cancel.",
     confidence: "high",
-    patterns: ["tasks/list(?![\\w])"],
+    patterns: ["tasks/list(?![\\w/])"],
     docs: CHANGELOG,
   },
   {
@@ -237,7 +237,7 @@ export const rules: Rule[] = [
     replacement:
       "Poll with tasks/get instead of blocking on tasks/result. Anyone who shipped against the 2025-11-25 experimental Tasks API must migrate.",
     confidence: "high",
-    patterns: ["tasks/result(?![\\w])"],
+    patterns: ["tasks/result(?![\\w/])"],
     docs: CHANGELOG,
   },
   {
@@ -250,9 +250,9 @@ export const rules: Rule[] = [
     summary:
       "The resource-not-found error code changes from the MCP-custom -32002 to the JSON-RPC standard -32602 (Invalid Params).",
     replacement:
-      "Return -32602 for a missing resource. Also note the error-code renumbering: -32001 -> -32020, -32003 -> -32021, -32004 -> -32022.",
+      "Return -32602 (Invalid Params) for a missing resource, aligning with the JSON-RPC 2.0 specification. (The unrelated -32001/-32003/-32004 renumbering is covered separately under SEP-2575.)",
     confidence: "medium",
-    patterns: ["(?<![\\w-])-32002\\b"],
+    patterns: ["(?<![\\w-])-32002(?![\\w.])"],
     // The changelog prose omits the SEP number; link the PR so users can verify.
     docs: "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2164",
   },
@@ -317,7 +317,7 @@ export const rules: Rule[] = [
     replacement:
       "Migrate to the Streamable HTTP transport.",
     confidence: "high",
-    patterns: ["SSEServerTransport", "SSEClientTransport"],
+    patterns: ["(?<![\\w])SSEServerTransport", "(?<![\\w])SSEClientTransport"],
     docs: CHANGELOG,
   },
   {
