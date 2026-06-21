@@ -48,7 +48,7 @@ server.registerTool(
   {
     title: "Check MCP spec compatibility",
     description:
-      `Return a compact compatibility summary (counts of breaking errors and deprecation warnings) for the ${SPEC_TARGET} spec.`,
+      `Return a compact compatibility summary (counts of breaking errors and deprecation warnings) for the ${SPEC_TARGET} spec. ⚠ SECURITY: reads any path provided — expose only to trusted clients.`,
     inputSchema: {
       path: z.string().describe("File or directory to scan."),
     },

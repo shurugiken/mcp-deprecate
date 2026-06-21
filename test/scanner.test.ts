@@ -121,8 +121,9 @@ describe("precision — no false positives", () => {
     expect(changed[0]!.ruleId).toBe("mcp-2575-roots-list-changed");
   });
 
-  it("anchors elicitationId to a word boundary", () => {
+  it("anchors elicitationId on both sides", () => {
     expect(scanContent("obj.elicitationIdType = 1", "x.ts")).toHaveLength(0);
+    expect(scanContent("const _elicitationId = 1", "x.ts")).toHaveLength(0);
     expect(scanContent('"elicitationId"', "x.ts")[0]!.ruleId).toBe("mcp-2322-elicitation-complete");
   });
 

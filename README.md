@@ -50,6 +50,8 @@ Summary: 1 error(s), 0 warning(s) across 1 file(s).
 | `--fail-on <lvl>` | `error` | Non-zero-exit threshold: `error` (default), `warning` (errors count too), or `none` (always exits 0) |
 | `--no-advisories` | | Hide the manual-review checklist |
 | `--list-rules` | | Print the full rule table and exit |
+| `-v, --version` | | Print version and exit |
+| `-h, --help` | | Print this help and exit |
 
 Generate a migration document:
 
@@ -113,7 +115,7 @@ console.log(summarize(findings)); // { errors, warnings, total, filesWithFinding
 
 Detection is **signature-based**: distinctive protocol method strings (`logging/setLevel`), headers (`Mcp-Session-Id`), error codes (`-32002`), and official TypeScript SDK schema symbols (`InitializeRequestSchema`). This favors precision over recall — **a clean scan is not a proof of compatibility**, only the absence of known high-signal markers. Scans `.ts/.tsx/.js/.jsx/.mjs/.cjs/.py/.json`.
 
-Known limits: comments are stripped before matching, but only single-line ones — Python triple-quoted docstrings and multi-line JS/TS template literals aren't tracked (tokens mentioned inside them are still matched); method values passed through a variable rather than a string literal, and values split across lines (`includeContext:` with the value on the next line), are not detected; rules keyed to TypeScript SDK symbols (e.g. `InitializeRequestSchema`) won't fire on Python servers or hand-built raw JSON-RPC strings; symlinks to files are followed but symlinked directories are not; an explicitly-passed file over 2 MB errors, and files over 2 MB are skipped during directory walks; the directory walk also skips `node_modules`, `dist`, `build`, `out`, `coverage`, `vendor`, `__pycache__`, and any hidden directory (names starting with `.`, e.g. `.next`, `.turbo`); the library entrypoint is ESM-only (`require()` works on Node 22.12+; on Node 20 import it as ESM or via dynamic `import()`). The MCP server reads whatever path its client asks for, so grant it only to trusted clients.
+Known limits: comments are stripped before matching, but only single-line ones — Python triple-quoted docstrings and multi-line JS/TS template literals aren't tracked (tokens mentioned inside them are still matched); method values passed through a variable rather than a string literal, and values split across lines (`includeContext:` with the value on the next line), are not detected; rules keyed to TypeScript SDK symbols (e.g. `InitializeRequestSchema`) won't fire on Python servers or hand-built raw JSON-RPC strings; symlinks to files are followed but symlinked directories are not; an explicitly-passed file over 2 MB errors, and files over 2 MB are skipped during directory walks; the directory walk also skips `node_modules`, `dist`, `build`, `out`, `coverage`, `vendor`, `__pycache__`, and any hidden directory (names starting with `.`, e.g. `.next`, `.turbo`); the programmatic library entrypoint is ESM-only (`require()` works on Node 22.12+; on Node 20 import it as ESM or via dynamic `import()`) — the CLI and GitHub Action are unaffected and run on Node ≥20. The MCP server reads whatever path its client asks for, so grant it only to trusted clients.
 
 **Roadmap:** AST-based call-site analysis (ts-morph), deeper Python SDK coverage, and a runtime prober that boots a server and checks advertised capabilities against the RC.
 

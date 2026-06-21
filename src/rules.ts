@@ -204,7 +204,7 @@ export const rules: Rule[] = [
     confidence: "high",
     patterns: [
       "notifications/elicitation/complete(?![\\w/.-])",
-      "elicitationId\\b",
+      "\\belicitationId\\b",
       "\\bElicitationCompleteNotificationSchema\\b",
     ],
     docs: CHANGELOG,
@@ -331,7 +331,7 @@ export const rules: Rule[] = [
     summary:
       "The HTTP+SSE transport (deprecated since 2025-03-26) is reclassified as Deprecated under the feature lifecycle policy.",
     replacement:
-      "Migrate to the Streamable HTTP transport. Earliest removal: three months after SEP-2596 reaches Final (set explicitly in SEP-2596, not the standard 12-month window; see the deprecated features registry for the date).",
+      "Migrate to the Streamable HTTP transport. Earliest removal: three months after SEP-2596 reaches Final ('Final' = when the 2026-07-28 draft becomes a Current revision, not when the PR merged) — materially sooner than the standard 12-month window. See the deprecated features registry for the date.",
     confidence: "high",
     patterns: ["(?<![\\w])SSEServerTransport(?![\\w])", "(?<![\\w])SSEClientTransport(?![\\w])"],
     docs: CHANGELOG,

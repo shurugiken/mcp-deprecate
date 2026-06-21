@@ -108,6 +108,7 @@ function renderMarkdown(
     md.push("✅ No deprecated or removed protocol features detected.");
     md.push("");
     md.push("> Signature-based scan — absence of markers is not a proof of compatibility.");
+    md.push("");
   } else {
     md.push("## Findings");
     md.push("");

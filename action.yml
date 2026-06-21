@@ -42,6 +42,6 @@ runs:
         MCP_ADVISORIES: ${{ inputs.advisories == 'false' && '--no-advisories' || '' }}
       run: |
         case "${MCP_VERSION:-latest}" in
-          *[!A-Za-z0-9._^~+*-]*) echo "mcp-deprecate: 'version' input contains unsupported characters" >&2; exit 1 ;;
+          *[!A-Za-z0-9._-]*) echo "mcp-deprecate: 'version' input contains unsupported characters" >&2; exit 1 ;;
         esac
         npx -y "mcp-deprecate@${MCP_VERSION:-latest}" "${MCP_PATH}" --format "${MCP_FORMAT}" --fail-on "${MCP_FAIL_ON}" ${MCP_ADVISORIES}

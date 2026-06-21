@@ -35,5 +35,7 @@ describe("render", () => {
   it("renders a friendly message for a clean scan", () => {
     const md = render([], { format: "md" });
     expect(md).toContain("No deprecated or removed protocol features");
+    // blank line before the heading so CommonMark doesn't fold it into the blockquote
+    expect(md).toContain("\n\n## Manual review");
   });
 });
