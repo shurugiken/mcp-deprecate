@@ -16,7 +16,7 @@ Two severities, and the difference matters:
 | Severity | Meaning | Examples |
 |---|---|---|
 | 🔴 **error** | **Removed** in the RC — breaking against a final-spec server | `Mcp-Session-Id`, the `initialize` handshake, `logging/setLevel`, `resources/subscribe`, `tasks/list`, error code `-32002`, server-initiated `sampling/createMessage` (and others — run `mcp-deprecate --list-rules`) |
-| 🟡 **warning** | **Deprecated** — still works, removable no sooner than 12 months out (HTTP+SSE transport is shorter — 3 months) | Roots, Sampling, Logging, the HTTP+SSE transport, `includeContext: "thisServer"/"allServers"` |
+| 🟡 **warning** | **Deprecated** — still works, removable no sooner than 12 months out (HTTP+SSE transport is shorter — 3 months after the RC reaches Final) | Roots, Sampling, Logging, the HTTP+SSE transport, `includeContext: "thisServer"/"allServers"` |
 
 It also prints a **manual-review checklist** for changes that have no reliable static signature (e.g. the new required `resultType` field, `server/discover`, `CacheableResult` fields). Every rule cites its originating SEP.
 

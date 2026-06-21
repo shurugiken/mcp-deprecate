@@ -104,7 +104,7 @@ export const rules: Rule[] = [
     patterns: [
       "\\bInitializeRequestSchema\\b",
       "\\bInitializedNotificationSchema\\b",
-      "notifications/initialized(?![\\w/.-])",
+      "notifications/initialized(?![\\w/.#?-])",
     ],
     docs: CHANGELOG,
   },
@@ -134,7 +134,7 @@ export const rules: Rule[] = [
     replacement:
       "Set log level per request in _meta (io.modelcontextprotocol/logLevel). Servers MUST NOT emit notifications/message for requests that did not include this field.",
     confidence: "high",
-    patterns: ["logging/setLevel(?![\\w/.-])", "\\bSetLevelRequestSchema\\b"],
+    patterns: ["logging/setLevel(?![\\w/.#?-])", "\\bSetLevelRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -148,7 +148,7 @@ export const rules: Rule[] = [
     replacement:
       "This specific notification is REMOVED (breaking). The broader Roots feature is separately deprecated under SEP-2577 — still functional, but don't adopt it in new code. Pass directories/files as tool parameters, resource URIs, or server configuration instead of tracking a roots list.",
     confidence: "high",
-    patterns: ["notifications/roots/list_changed(?![\\w/.-])", "\\bRootsListChangedNotificationSchema\\b"],
+    patterns: ["notifications/roots/list_changed(?![\\w/.#?-])", "\\bRootsListChangedNotificationSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -164,8 +164,8 @@ export const rules: Rule[] = [
       "Open a single long-lived POST-response stream via subscriptions/listen and opt in to notification types (toolsListChanged, promptsListChanged, resourcesListChanged, resourceSubscriptions).",
     confidence: "high",
     patterns: [
-      "resources/subscribe(?![\\w/.-])",
-      "resources/unsubscribe(?![\\w/.-])",
+      "resources/subscribe(?![\\w/.#?-])",
+      "resources/unsubscribe(?![\\w/.#?-])",
       "\\bSubscribeRequestSchema\\b",
       "\\bUnsubscribeRequestSchema\\b",
     ],
@@ -203,7 +203,7 @@ export const rules: Rule[] = [
       "Under MRTR the client learns an out-of-band outcome by retrying the original request. Encode any correlation identifier you need in requestState instead of elicitationId.",
     confidence: "high",
     patterns: [
-      "notifications/elicitation/complete(?![\\w/.-])",
+      "notifications/elicitation/complete(?![\\w/.#?-])",
       "\\belicitationId\\b",
       "\\bElicitationCompleteNotificationSchema\\b",
     ],
@@ -221,7 +221,7 @@ export const rules: Rule[] = [
     replacement:
       "Return an InputRequiredResult (resultType: \"input_required\") whose inputRequests carries what you need; the client replies with inputResponses on a retry of the original request.",
     confidence: "medium",
-    patterns: ["sampling/createMessage(?![\\w/.-])", "elicitation/create(?![\\w/.-])"],
+    patterns: ["sampling/createMessage(?![\\w/.#?-])", "elicitation/create(?![\\w/.#?-])"],
     docs: CHANGELOG,
   },
   {
@@ -236,7 +236,7 @@ export const rules: Rule[] = [
     replacement:
       "Track task handles you returned rather than listing them. Use tasks/get to poll, tasks/update for client-to-server input, and tasks/cancel.",
     confidence: "high",
-    patterns: ["tasks/list(?![\\w/.-])", "\\bListTasksRequestSchema\\b"],
+    patterns: ["tasks/list(?![\\w/.#?-])", "\\bListTasksRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -251,7 +251,7 @@ export const rules: Rule[] = [
     replacement:
       "Poll with tasks/get instead of blocking on tasks/result. Use tasks/update for client-to-server input and tasks/cancel to abort in-flight tasks. Anyone who shipped against the 2025-11-25 experimental Tasks API must migrate.",
     confidence: "high",
-    patterns: ["tasks/result(?![\\w/.-])"],
+    patterns: ["tasks/result(?![\\w/.#?-])"],
     docs: CHANGELOG,
   },
   {
@@ -270,6 +270,21 @@ export const rules: Rule[] = [
     // Verified: PR #2164 is titled "SEP-2164: Standardize resource not found error
     // code (-32602)". The changelog prose omits the SEP number inline, so we link the PR.
     docs: "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2164",
+  },
+  {
+    id: "mcp-2322-error-32042",
+    feature: "URL-elicitation-required error code -32042",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2322",
+    specVersion: SPEC_TARGET,
+    summary:
+      "The -32042 'URL elicitation required' error code (2025-11-25 experimental only) is removed; implementations MUST NOT emit it.",
+    replacement:
+      "Drop -32042. URL-mode elicitation is replaced by the Multi Round-Trip Requests (MRTR) pattern (SEP-2322).",
+    confidence: "medium",
+    patterns: ["(?<![\\w-])-32042(?![\\w.-])"],
+    docs: CHANGELOG,
   },
 
   // ---------------------------------------------------------------------------
@@ -331,7 +346,7 @@ export const rules: Rule[] = [
     summary:
       "The HTTP+SSE transport (deprecated since 2025-03-26) is reclassified as Deprecated under the feature lifecycle policy.",
     replacement:
-      "Migrate to the Streamable HTTP transport. Earliest removal: three months after SEP-2596 reaches Final ('Final' = when the 2026-07-28 draft becomes a Current revision, not when the PR merged) — materially sooner than the standard 12-month window. See the deprecated features registry for the date.",
+      "Migrate to the Streamable HTTP transport. Earliest removal: three months after SEP-2596 reaches Final — sooner than the standard 12-month window. The deprecated features registry (modelcontextprotocol.io/specification/draft/deprecated) is the authoritative source for the exact date.",
     confidence: "high",
     patterns: ["(?<![\\w])SSEServerTransport(?![\\w])", "(?<![\\w])SSEClientTransport(?![\\w])"],
     docs: CHANGELOG,
@@ -391,7 +406,7 @@ export const advisories: Advisory[] = [
   },
   {
     title: "Error code renumbering",
-    sep: "SEP-2575",
+    sep: "2026-07-28 RC",
     detail:
       "HeaderMismatch -32001 -> -32020, MissingRequiredClientCapability -32003 -> -32021, UnsupportedProtocolVersion -32004 -> -32022. Range -32020..-32099 is now reserved for the MCP spec. (The -32002 resource-not-found code is separately changed to -32602 — see the mcp-2164-error-32002 rule.)",
   },

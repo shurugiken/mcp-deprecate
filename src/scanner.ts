@@ -33,6 +33,9 @@ const MAX_FILE_BYTES = 2_000_000;
 // Guard against pathologically deep trees (a malicious MCP client could point the
 // server at thousands of nested dirs and overflow the async call stack).
 const MAX_DEPTH = 200;
+// Cap total files accumulated so a scan of a huge tree (e.g. an MCP client passing
+// "/") can't accumulate unbounded entries in memory.
+const MAX_FILES = 10_000;
 // Hidden directories (names starting with ".") are skipped unconditionally by
 // walk(); this set covers the common non-hidden build/dependency directories.
 const DEFAULT_IGNORE = new Set([
@@ -215,7 +218,7 @@ async function walk(
   ignore: Set<string>,
   depth = 0,
 ): Promise<void> {
-  if (depth > MAX_DEPTH) return;
+  if (depth > MAX_DEPTH || acc.length >= MAX_FILES) return;
   let entries;
   try {
     entries = await fs.readdir(dir, { withFileTypes: true });

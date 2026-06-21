@@ -41,6 +41,8 @@ runs:
         MCP_FAIL_ON: ${{ inputs.fail-on }}
         MCP_ADVISORIES: ${{ inputs.advisories == 'false' && '--no-advisories' || '' }}
       run: |
+        # Allow exact versions, dist-tags, and pre-release labels only; npm ranges (^~+*)
+        # are excluded — npx does not reliably accept them and they widen the injection surface.
         case "${MCP_VERSION:-latest}" in
           *[!A-Za-z0-9._-]*) echo "mcp-deprecate: 'version' input contains unsupported characters" >&2; exit 1 ;;
         esac

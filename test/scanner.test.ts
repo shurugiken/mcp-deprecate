@@ -138,6 +138,15 @@ describe("precision — no false positives", () => {
     expect(scanContent('"resources/subscribe.ts"', "x.ts")).toHaveLength(0);
   });
 
+  it("does not fire on URL query/fragment suffixes", () => {
+    expect(scanContent('"/tasks/list?status=open"', "x.ts")).toHaveLength(0);
+    expect(scanContent('fetch("/resources/subscribe#section")', "x.ts")).toHaveLength(0);
+  });
+
+  it("flags the removed -32042 URL-elicitation error code", () => {
+    expect(scanContent("return error(-32042)", "x.ts")[0]!.ruleId).toBe("mcp-2322-error-32042");
+  });
+
   it("detects ping only via the SDK schema symbol, not raw method strings", () => {
     expect(scanContent("PingRequestSchema", "x.ts")[0]!.ruleId).toBe("mcp-2575-ping");
     expect(scanContent('client.request({ method: "ping" })', "x.ts")).toHaveLength(0);
