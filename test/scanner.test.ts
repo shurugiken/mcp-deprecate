@@ -152,6 +152,18 @@ describe("precision — no false positives", () => {
       "mcp-2322-elicitation-complete",
     );
     expect(scanContent("ListTasksRequestSchema", "x.ts")[0]!.ruleId).toBe("mcp-2663-tasks-list");
+    expect(scanContent("xInitializeRequestSchema", "x.ts")).toHaveLength(0);
+    expect(scanContent("import { InitializeRequestSchema } from 'sdk'", "x.ts")[0]!.ruleId).toBe(
+      "mcp-2575-initialize",
+    );
+  });
+
+  it("matches includeContext deprecated value in a template literal", () => {
+    expect(scanContent('includeContext: `thisServer`', "x.ts")[0]!.ruleId).toBe("mcp-2596-include-context");
+  });
+
+  it("summarize returns zeros for empty input", () => {
+    expect(summarize([])).toEqual({ errors: 0, warnings: 0, total: 0, filesWithFindings: 0 });
   });
 
   it("strips multi-line block comments across lines", () => {

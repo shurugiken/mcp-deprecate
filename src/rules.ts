@@ -98,8 +98,8 @@ export const rules: Rule[] = [
       "Carry protocol version, client identity, and capabilities in _meta on every request (io.modelcontextprotocol/protocolVersion, /clientInfo, /clientCapabilities). Implement server/discover for capability negotiation; version mismatches return UnsupportedProtocolVersionError.",
     confidence: "high",
     patterns: [
-      "InitializeRequestSchema",
-      "InitializedNotificationSchema",
+      "\\bInitializeRequestSchema\\b",
+      "\\bInitializedNotificationSchema\\b",
       "notifications/initialized(?![\\w/.])",
     ],
     docs: CHANGELOG,
@@ -115,7 +115,7 @@ export const rules: Rule[] = [
     replacement:
       "Drop ping-based liveness checks; rely on ordinary request/response and transport-level health. There is no protocol-level ping in the stateless model.",
     confidence: "high",
-    patterns: ["PingRequestSchema", "(?<![.\\w])[\"']?method[\"']?\\s*:\\s*[\"']ping[\"']"],
+    patterns: ["\\bPingRequestSchema\\b", "(?<![.\\w])[\"']?method[\"']?\\s*:\\s*[\"']ping[\"']"],
     docs: CHANGELOG,
   },
   {
@@ -130,7 +130,7 @@ export const rules: Rule[] = [
     replacement:
       "Set log level per request in _meta (io.modelcontextprotocol/logLevel). Servers MUST NOT emit notifications/message for requests that did not include this field.",
     confidence: "high",
-    patterns: ["logging/setLevel(?![\\w/.])", "SetLevelRequestSchema"],
+    patterns: ["logging/setLevel(?![\\w/.])", "\\bSetLevelRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -142,9 +142,9 @@ export const rules: Rule[] = [
     specVersion: SPEC_TARGET,
     summary: "The notifications/roots/list_changed notification is removed.",
     replacement:
-      "Roots itself is also deprecated (SEP-2577); pass directories/files as tool parameters, resource URIs, or server configuration instead of tracking a roots list.",
+      "This specific notification is REMOVED (breaking). The broader Roots feature is separately deprecated under SEP-2577 — still functional, but don't adopt it in new code. Pass directories/files as tool parameters, resource URIs, or server configuration instead of tracking a roots list.",
     confidence: "high",
-    patterns: ["notifications/roots/list_changed(?![\\w/.])", "RootsListChangedNotificationSchema"],
+    patterns: ["notifications/roots/list_changed(?![\\w/.])", "\\bRootsListChangedNotificationSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -162,8 +162,8 @@ export const rules: Rule[] = [
     patterns: [
       "resources/subscribe(?![\\w/.])",
       "resources/unsubscribe(?![\\w/.])",
-      "SubscribeRequestSchema",
-      "UnsubscribeRequestSchema",
+      "\\bSubscribeRequestSchema\\b",
+      "\\bUnsubscribeRequestSchema\\b",
     ],
     docs: CHANGELOG,
   },
@@ -197,7 +197,7 @@ export const rules: Rule[] = [
     patterns: [
       "notifications/elicitation/complete(?![\\w/.])",
       "elicitationId\\b",
-      "ElicitationCompleteNotificationSchema",
+      "\\bElicitationCompleteNotificationSchema\\b",
     ],
     docs: CHANGELOG,
   },
@@ -228,7 +228,7 @@ export const rules: Rule[] = [
     replacement:
       "Track task handles you returned rather than listing them. Use tasks/get to poll, tasks/update for client-to-server input, and tasks/cancel.",
     confidence: "high",
-    patterns: ["tasks/list(?![\\w/.])", "ListTasksRequestSchema"],
+    patterns: ["tasks/list(?![\\w/.])", "\\bListTasksRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -259,7 +259,8 @@ export const rules: Rule[] = [
       "Return -32602 (Invalid Params) for a missing resource, aligning with the JSON-RPC 2.0 specification. (The unrelated -32001/-32003/-32004 renumbering is covered separately under SEP-2575.)",
     confidence: "medium",
     patterns: ["(?<![\\w-])-32002(?![\\w.-])"],
-    // The changelog prose does not cite a SEP inline; SEP-2164 is confirmed via the linked PR.
+    // Verified: PR #2164 is titled "SEP-2164: Standardize resource not found error
+    // code (-32602)". The changelog prose omits the SEP number inline, so we link the PR.
     docs: "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2164",
   },
 
@@ -278,7 +279,7 @@ export const rules: Rule[] = [
     replacement:
       "Integrate directly with an LLM provider API instead of Sampling. Note: the server-initiated sampling/createMessage flow also moves to the MRTR pattern (SEP-2322).",
     confidence: "high",
-    patterns: ["CreateMessageRequestSchema"],
+    patterns: ["\\bCreateMessageRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -293,7 +294,7 @@ export const rules: Rule[] = [
     replacement:
       "Pass directories or files via tool parameters, resource URIs, or server configuration instead of Roots. Note: server-initiated roots/list (a server using ListRootsRequestSchema to call the client) is REMOVED under SEP-2322 — breaking, not merely deprecated; only client-side Roots support is deprecated-but-functional.",
     confidence: "high",
-    patterns: ["ListRootsRequestSchema"],
+    patterns: ["\\bListRootsRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -308,7 +309,7 @@ export const rules: Rule[] = [
     replacement:
       "Log to stderr for stdio transports, or use OpenTelemetry for structured observability instead of protocol-level logging.",
     confidence: "high",
-    patterns: ["LoggingMessageNotificationSchema"],
+    patterns: ["\\bLoggingMessageNotificationSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -340,7 +341,7 @@ export const rules: Rule[] = [
     replacement:
       'Omit includeContext or use "none".',
     confidence: "medium",
-    patterns: ["(?<![\\w])[\"']?includeContext[\"']?\\s*[:=]\\s*[\"'](thisServer|allServers)[\"']"],
+    patterns: ["(?<![\\w])[\"'`]?includeContext[\"'`]?\\s*[:=]\\s*[\"'`](thisServer|allServers)[\"'`]"],
     docs: CHANGELOG,
   },
 ];
@@ -360,7 +361,7 @@ export const advisories: Advisory[] = [
     title: "All results must carry a resultType field",
     sep: "SEP-2322",
     detail:
-      'Every result now requires resultType ("complete" or "input_required"). Clients MUST treat results from earlier-protocol servers that omit it as "complete".',
+      'Servers MUST include resultType ("complete" or "input_required") on every result. Clients MUST treat results from earlier-protocol servers that omit it as "complete".',
   },
   {
     title: "Servers MUST implement server/discover",
@@ -384,7 +385,7 @@ export const advisories: Advisory[] = [
     title: "Error code renumbering",
     sep: "SEP-2575",
     detail:
-      "HeaderMismatch -32001 -> -32020, MissingRequiredClientCapability -32003 -> -32021, UnsupportedProtocolVersion -32004 -> -32022. Range -32020..-32099 is now reserved for the MCP spec.",
+      "HeaderMismatch -32001 -> -32020, MissingRequiredClientCapability -32003 -> -32021, UnsupportedProtocolVersion -32004 -> -32022. Range -32020..-32099 is now reserved for the MCP spec. (The -32002 resource-not-found code is separately changed to -32602 — see the mcp-2164-error-32002 rule.)",
   },
   {
     title: "OAuth 2.0 Dynamic Client Registration (RFC 7591) is deprecated",

@@ -15,7 +15,7 @@ Two severities, and the difference matters:
 
 | Severity | Meaning | Examples |
 |---|---|---|
-| 🔴 **error** | **Removed** in the RC — breaking against a final-spec server | `Mcp-Session-Id`, the `initialize` handshake, `logging/setLevel`, `resources/subscribe`, `tasks/list`, error code `-32002`, server-initiated `sampling/createMessage` (and others — run `list_rules`) |
+| 🔴 **error** | **Removed** in the RC — breaking against a final-spec server | `Mcp-Session-Id`, the `initialize` handshake, `logging/setLevel`, `resources/subscribe`, `tasks/list`, error code `-32002`, server-initiated `sampling/createMessage` (and others — run `mcp-deprecate --list-rules`) |
 | 🟡 **warning** | **Deprecated** — still works, removable no sooner than 12 months out (HTTP+SSE transport is shorter — 3 months) | Roots, Sampling, Logging, the HTTP+SSE transport, `includeContext: "thisServer"/"allServers"` |
 
 It also prints a **manual-review checklist** for changes that have no reliable static signature (e.g. the new required `resultType` field, `server/discover`, `CacheableResult` fields). Every rule cites its originating SEP.
@@ -53,7 +53,7 @@ Summary: 1 error(s), 0 warning(s) across 1 file(s).
 Generate a migration document:
 
 ```bash
-mcp-deprecate . --format md > MIGRATION.md
+mcp-deprecate . --format md --fail-on none > MIGRATION.md   # --fail-on none = always exit 0
 ```
 
 Exit codes: `0` clean · `1` findings at/above `--fail-on` · `2` usage/scan error.
@@ -112,7 +112,7 @@ console.log(summarize(findings)); // { errors, warnings, total, filesWithFinding
 
 Detection is **signature-based**: distinctive protocol method strings (`logging/setLevel`), headers (`Mcp-Session-Id`), error codes (`-32002`), and official TypeScript SDK schema symbols (`InitializeRequestSchema`). This favors precision over recall — **a clean scan is not a proof of compatibility**, only the absence of known high-signal markers. Scans `.ts/.tsx/.js/.jsx/.mjs/.cjs/.py/.json`.
 
-Known limits: comments are stripped before matching, but only single-line ones — Python triple-quoted docstrings aren't tracked; method values passed through a variable rather than a string literal, and values split across lines (`includeContext:` with the value on the next line), are not detected; symlinks to files are followed but symlinked directories are not; an explicitly-passed file over 2 MB errors, and files over 2 MB are skipped during directory walks; the directory walk also skips `node_modules`, `dist`, `build`, `out`, `coverage`, `vendor`, `__pycache__`, and any hidden directory (names starting with `.`, e.g. `.next`, `.turbo`); the library entrypoint is ESM-only (`require()` works on Node 22.12+; on Node 20 import it as ESM or via dynamic `import()`). The MCP server reads whatever path its client asks for, so grant it only to trusted clients.
+Known limits: comments are stripped before matching, but only single-line ones — Python triple-quoted docstrings and multi-line JS/TS template literals aren't tracked (tokens mentioned inside them are still matched); method values passed through a variable rather than a string literal, and values split across lines (`includeContext:` with the value on the next line), are not detected; symlinks to files are followed but symlinked directories are not; an explicitly-passed file over 2 MB errors, and files over 2 MB are skipped during directory walks; the directory walk also skips `node_modules`, `dist`, `build`, `out`, `coverage`, `vendor`, `__pycache__`, and any hidden directory (names starting with `.`, e.g. `.next`, `.turbo`); the library entrypoint is ESM-only (`require()` works on Node 22.12+; on Node 20 import it as ESM or via dynamic `import()`). The MCP server reads whatever path its client asks for, so grant it only to trusted clients.
 
 **Roadmap:** AST-based call-site analysis (ts-morph), deeper Python SDK coverage, and a runtime prober that boots a server and checks advertised capabilities against the RC.
 

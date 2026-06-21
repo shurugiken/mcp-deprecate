@@ -3,7 +3,7 @@ import process from "node:process";
 import { createRequire } from "node:module";
 import { scanPath, summarize } from "./scanner.js";
 import { render, type ReportFormat } from "./report.js";
-import { SPEC_TARGET } from "./rules.js";
+import { SPEC_TARGET, rules } from "./rules.js";
 
 const VERSION: string = (createRequire(import.meta.url)("../package.json") as { version: string })
   .version;
@@ -30,6 +30,7 @@ OPTIONS
   -f, --format <fmt>   Output format: text | md | json   (default: text)
       --fail-on <lvl>  Exit non-zero on: error | warning | none  (default: error)
       --no-advisories  Hide the manual-review checklist
+      --list-rules     Print the full rule table and exit
   -v, --version        Print version and exit
   -h, --help           Print this help and exit
 
@@ -43,6 +44,15 @@ EXAMPLES
   mcp-deprecate . --format md > MIGRATION.md
   mcp-deprecate . --fail-on warning      # strict CI gate
 `;
+
+function renderRuleList(): string {
+  const lines = [`mcp-deprecate rules — target MCP ${SPEC_TARGET}`, ""];
+  for (const r of rules) {
+    const tag = r.severity === "error" ? "ERROR  " : "WARNING";
+    lines.push(`  ${tag} ${r.id}  [${r.sep}]  ${r.feature}`);
+  }
+  return lines.join("\n");
+}
 
 function parseArgs(argv: string[]): Options | { exit: number; message?: string } {
   const opts: Options = { path: ".", format: "text", failOn: "error", advisories: true };
@@ -89,6 +99,8 @@ function parseArgs(argv: string[]): Options | { exit: number; message?: string }
       case "--no-advisories":
         opts.advisories = false;
         break;
+      case "--list-rules":
+        return { exit: 0, message: renderRuleList() };
       default:
         if (arg.startsWith("-")) return { exit: 2, message: `Unknown option: ${arg}` };
         if (pathSet) return { exit: 2, message: `Unexpected argument: ${arg}` };
@@ -119,7 +131,7 @@ async function main(): Promise<number> {
     showAdvisories: parsed.advisories,
     target: parsed.path,
   });
-  process.stdout.write(out + "\n");
+  process.stdout.write(out.replace(/\n+$/, "") + "\n");
 
   const { errors, warnings } = summarize(findings);
   if (parsed.failOn === "error" && errors > 0) return 1;

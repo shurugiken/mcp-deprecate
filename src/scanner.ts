@@ -30,6 +30,9 @@ const DEFAULT_EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".jso
 // asset or huge generated .json into memory. An explicitly-passed file that is
 // oversized or not a regular file raises an error instead of silently scanning.
 const MAX_FILE_BYTES = 2_000_000;
+// Guard against pathologically deep trees (a malicious MCP client could point the
+// server at thousands of nested dirs and overflow the async call stack).
+const MAX_DEPTH = 200;
 // Hidden directories (names starting with ".") are skipped unconditionally by
 // walk(); this set covers the common non-hidden build/dependency directories.
 const DEFAULT_IGNORE = new Set([
@@ -203,7 +206,14 @@ export async function scanPath(target: string, opts: ScanOptions = {}): Promise<
   return findings;
 }
 
-async function walk(dir: string, acc: string[], exts: string[], ignore: Set<string>): Promise<void> {
+async function walk(
+  dir: string,
+  acc: string[],
+  exts: string[],
+  ignore: Set<string>,
+  depth = 0,
+): Promise<void> {
+  if (depth > MAX_DEPTH) return;
   let entries;
   try {
     entries = await fs.readdir(dir, { withFileTypes: true });
@@ -214,7 +224,7 @@ async function walk(dir: string, acc: string[], exts: string[], ignore: Set<stri
     const full = path.join(dir, e.name);
     if (e.isDirectory()) {
       if (ignore.has(e.name) || e.name.startsWith(".")) continue;
-      await walk(full, acc, exts, ignore);
+      await walk(full, acc, exts, ignore, depth + 1);
     } else if (e.isFile() && exts.includes(path.extname(e.name))) {
       try {
         const st = await fs.stat(full);
