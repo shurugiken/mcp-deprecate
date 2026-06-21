@@ -47,7 +47,7 @@ Summary: 1 error(s), 0 warning(s) across 1 file(s).
 | Option | Default | Description |
 |---|---|---|
 | `-f, --format <fmt>` | `text` | `text`, `md`, or `json` |
-| `--fail-on <lvl>` | `error` | Non-zero-exit threshold: `error`, `warning`, or `none` (`none` always exits 0) |
+| `--fail-on <lvl>` | `error` | Non-zero-exit threshold: `error` (default), `warning` (errors count too), or `none` (always exits 0) |
 | `--no-advisories` | | Hide the manual-review checklist |
 
 Generate a migration document:
@@ -96,7 +96,7 @@ Run `mcp-deprecate` itself as an MCP server so an agent can lint other MCP serve
 }
 ```
 
-Tools: `scan_source(path, format?)`, `check_spec_compat(path)`, `list_rules()`.
+Tools: `scan_source(path, format?)` (`format` defaults to `md`), `check_spec_compat(path)`, `list_rules()`.
 
 ## Library
 
@@ -112,7 +112,7 @@ console.log(summarize(findings)); // { errors, warnings, total, filesWithFinding
 
 Detection is **signature-based**: distinctive protocol method strings (`logging/setLevel`), headers (`Mcp-Session-Id`), error codes (`-32002`), and official TypeScript SDK schema symbols (`InitializeRequestSchema`). This favors precision over recall — **a clean scan is not a proof of compatibility**, only the absence of known high-signal markers. Scans `.ts/.tsx/.js/.jsx/.mjs/.cjs/.py/.json`.
 
-Known limits: comments are stripped before matching, but only single-line ones — Python triple-quoted docstrings aren't tracked; raw method-string calls like `{ method: "ping" }` and values split across lines (`includeContext:` with the value on the next line) are not detected; symlinked files and files over 2 MB are skipped; the library entrypoint is ESM-only. The MCP server reads whatever path its client asks for, so grant it only to trusted clients.
+Known limits: comments are stripped before matching, but only single-line ones — Python triple-quoted docstrings aren't tracked; raw method-string calls like `{ method: "ping" }` and values split across lines (`includeContext:` with the value on the next line) are not detected; symlinks to files are followed but symlinked directories are not; an explicitly-passed file over 2 MB errors, and files over 2 MB are skipped during directory walks; the directory walk also skips `node_modules`, `dist`, `build`, `out`, `coverage`, `vendor`, `__pycache__`, `.next`, `.turbo`, and hidden directories; the library entrypoint is ESM-only. The MCP server reads whatever path its client asks for, so grant it only to trusted clients.
 
 **Roadmap:** AST-based call-site analysis (ts-morph), deeper Python SDK coverage, and a runtime prober that boots a server and checks advertised capabilities against the RC.
 

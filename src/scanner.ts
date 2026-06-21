@@ -193,6 +193,15 @@ async function walk(dir: string, acc: string[], exts: string[], ignore: Set<stri
       } catch {
         // unreadable file — skip
       }
+    } else if (e.isSymbolicLink() && exts.includes(path.extname(e.name))) {
+      // Follow symlinks that resolve to a regular file (common in monorepo /
+      // workspace layouts). Symlinked directories are not recursed, so no cycles.
+      try {
+        const st = await fs.stat(full);
+        if (st.isFile() && st.size <= MAX_FILE_BYTES) acc.push(full);
+      } catch {
+        // broken or out-of-tree symlink — skip
+      }
     }
   }
 }

@@ -28,9 +28,11 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # The calling workflow must run actions/checkout before this action so the
+    # repository being scanned is present in the workspace.
     - uses: actions/setup-node@v4
       with:
-        node-version: "20"
+        node-version: "22"
     - shell: bash
       env:
         MCP_VERSION: ${{ inputs.version }}

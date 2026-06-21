@@ -127,6 +127,12 @@ describe("precision — no false positives", () => {
     expect(scanContent('"tasks/result/data"', "x.ts")).toHaveLength(0);
   });
 
+  it("does not fire on dot-suffixed (filename-like) method strings", () => {
+    expect(scanContent('"see logging/setLevel.yaml"', "x.ts")).toHaveLength(0);
+    expect(scanContent('"notifications/roots/list_changed.md"', "x.ts")).toHaveLength(0);
+    expect(scanContent('"resources/subscribe.ts"', "x.ts")).toHaveLength(0);
+  });
+
   it("reports the leftmost match column when a rule has several patterns", () => {
     const f = scanContent("SetLevelRequestSchema && logging/setLevel", "x.ts");
     expect(f).toHaveLength(1);

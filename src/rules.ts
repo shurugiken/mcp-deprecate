@@ -56,7 +56,10 @@ export interface Rule {
 /** The spec revision this tool targets (RC locked 2026-05-21; final published 2026-07-28). */
 export const SPEC_TARGET = "2026-07-28";
 
-/** Minimum window (months) a feature stays Deprecated before it is removal-eligible (SEP-2596). */
+/**
+ * Default minimum window (months) a feature stays Deprecated before removal (SEP-2596).
+ * Some features have accelerated windows — e.g. the HTTP+SSE transport is 3 months.
+ */
 export const DEPRECATION_WINDOW_MONTHS = 12;
 
 const CHANGELOG = "https://modelcontextprotocol.io/specification/draft/changelog";
@@ -77,7 +80,7 @@ export const rules: Rule[] = [
     replacement:
       "Use explicit, server-minted handles (e.g. a task handle or session token returned by a tool) passed back as ordinary tool arguments on later calls. Do not rely on per-connection server state.",
     confidence: "high",
-    patterns: ["Mcp-Session-Id", "mcp-session-id"],
+    patterns: ["Mcp-Session-Id", "mcp-session-id", "MCP-SESSION-ID"],
     docs: CHANGELOG,
   },
   {
@@ -95,7 +98,7 @@ export const rules: Rule[] = [
     patterns: [
       "InitializeRequestSchema",
       "InitializedNotificationSchema",
-      "notifications/initialized(?![\\w/])",
+      "notifications/initialized(?![\\w/.])",
     ],
     docs: CHANGELOG,
   },
@@ -125,7 +128,7 @@ export const rules: Rule[] = [
     replacement:
       "Set log level per request in _meta (io.modelcontextprotocol/logLevel). Servers MUST NOT emit notifications/message for requests that did not include this field.",
     confidence: "high",
-    patterns: ["logging/setLevel(?![\\w/])", "SetLevelRequestSchema"],
+    patterns: ["logging/setLevel(?![\\w/.])", "SetLevelRequestSchema"],
     docs: CHANGELOG,
   },
   {
@@ -139,7 +142,7 @@ export const rules: Rule[] = [
     replacement:
       "Roots itself is also deprecated (SEP-2577); pass directories/files as tool parameters, resource URIs, or server configuration instead of tracking a roots list.",
     confidence: "high",
-    patterns: ["notifications/roots/list_changed(?![\\w/])", "RootsListChangedNotificationSchema"],
+    patterns: ["notifications/roots/list_changed(?![\\w/.])", "RootsListChangedNotificationSchema"],
     docs: CHANGELOG,
   },
   {
@@ -155,8 +158,8 @@ export const rules: Rule[] = [
       "Open a single long-lived POST-response stream via subscriptions/listen and opt in to notification types (toolsListChanged, promptsListChanged, resourcesListChanged, resourceSubscriptions).",
     confidence: "high",
     patterns: [
-      "resources/subscribe(?![\\w/])",
-      "resources/unsubscribe(?![\\w/])",
+      "resources/subscribe(?![\\w/.])",
+      "resources/unsubscribe(?![\\w/.])",
       "SubscribeRequestSchema",
       "UnsubscribeRequestSchema",
     ],
@@ -174,7 +177,7 @@ export const rules: Rule[] = [
     replacement:
       "A broken response stream loses the in-flight request; re-issue it as a new request with a new request ID. Do not depend on Last-Event-ID resumption.",
     confidence: "high",
-    patterns: ["Last-Event-ID", "last-event-id"],
+    patterns: ["Last-Event-ID", "last-event-id", "LAST-EVENT-ID"],
     docs: CHANGELOG,
   },
   {
@@ -189,7 +192,7 @@ export const rules: Rule[] = [
     replacement:
       "Under MRTR the client learns an out-of-band outcome by retrying the original request. Encode any correlation identifier you need in requestState instead of elicitationId.",
     confidence: "high",
-    patterns: ["notifications/elicitation/complete(?![\\w/])", "elicitationId\\b"],
+    patterns: ["notifications/elicitation/complete(?![\\w/.])", "elicitationId\\b"],
     docs: CHANGELOG,
   },
   {
@@ -204,7 +207,7 @@ export const rules: Rule[] = [
     replacement:
       "Return an InputRequiredResult (resultType: \"input_required\") whose inputRequests carries what you need; the client replies with inputResponses on a retry of the original request.",
     confidence: "medium",
-    patterns: ["sampling/createMessage(?![\\w/])", "elicitation/create(?![\\w/])"],
+    patterns: ["sampling/createMessage(?![\\w/.])", "elicitation/create(?![\\w/.])"],
     docs: CHANGELOG,
   },
   {
@@ -219,7 +222,7 @@ export const rules: Rule[] = [
     replacement:
       "Track task handles you returned rather than listing them. Use tasks/get to poll, tasks/update for client-to-server input, and tasks/cancel.",
     confidence: "high",
-    patterns: ["tasks/list(?![\\w/])"],
+    patterns: ["tasks/list(?![\\w/.])"],
     docs: CHANGELOG,
   },
   {
@@ -232,9 +235,9 @@ export const rules: Rule[] = [
     summary:
       "The blocking tasks/result method is replaced by polling. Experimental tasks moved out of core into the io.modelcontextprotocol/tasks extension.",
     replacement:
-      "Poll with tasks/get instead of blocking on tasks/result. Anyone who shipped against the 2025-11-25 experimental Tasks API must migrate.",
+      "Poll with tasks/get instead of blocking on tasks/result. Use tasks/update for client-to-server input and tasks/cancel to abort in-flight tasks. Anyone who shipped against the 2025-11-25 experimental Tasks API must migrate.",
     confidence: "high",
-    patterns: ["tasks/result(?![\\w/])"],
+    patterns: ["tasks/result(?![\\w/.])"],
     docs: CHANGELOG,
   },
   {
@@ -242,14 +245,14 @@ export const rules: Rule[] = [
     feature: "Resource-not-found error code -32002",
     kind: "removed",
     severity: "error",
-    sep: "PR #2164",
+    sep: "SEP-2164",
     specVersion: SPEC_TARGET,
     summary:
       "The resource-not-found error code changes from the MCP-custom -32002 to the JSON-RPC standard -32602 (Invalid Params).",
     replacement:
       "Return -32602 (Invalid Params) for a missing resource, aligning with the JSON-RPC 2.0 specification. (The unrelated -32001/-32003/-32004 renumbering is covered separately under SEP-2575.)",
     confidence: "medium",
-    patterns: ["(?<![\\w-])-32002(?![\\w.])"],
+    patterns: ["(?<![\\w -])-32002(?![\\w.])"],
     // The changelog prose omits the SEP number; link the PR so users can verify.
     docs: "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2164",
   },
@@ -312,7 +315,7 @@ export const rules: Rule[] = [
     summary:
       "The HTTP+SSE transport (deprecated since 2025-03-26) is reclassified as Deprecated under the feature lifecycle policy.",
     replacement:
-      "Migrate to the Streamable HTTP transport.",
+      "Migrate to the Streamable HTTP transport. Its earliest removal is accelerated — 3 months after SEP-2596 reaches Final, not the standard 12-month window.",
     confidence: "high",
     patterns: ["(?<![\\w])SSEServerTransport", "(?<![\\w])SSEClientTransport"],
     docs: CHANGELOG,
