@@ -74,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: shurugiken/mcp-deprecate@v1 # pin to a released tag
+      - uses: shurugiken/mcp-deprecate@v0.1.0 # pin to a released tag
         with:
           path: "src"
           fail-on: "error"   # use "warning" for a strict gate
