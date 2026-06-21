@@ -1,0 +1,387 @@
+/**
+ * Rule table for the MCP 2026-07-28 specification release candidate.
+ *
+ * Every rule is sourced from the official changelog
+ * (https://modelcontextprotocol.io/specification/draft/changelog) and the RC
+ * announcement (https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/).
+ *
+ * Two severities, and the distinction matters:
+ *   - "removed"  -> severity "error":   breaking. The feature is gone in the RC;
+ *                                       code using it fails against a 2026-07-28 server.
+ *   - "deprecated" -> severity "warning": still works. Annotation-only under the
+ *                                       feature lifecycle policy (SEP-2596); a feature
+ *                                       must stay Deprecated >= 12 months before it is
+ *                                       eligible for removal. Plan the migration, don't panic.
+ *
+ * Detection is signature-based (distinctive protocol method strings, headers,
+ * error codes, and official TypeScript SDK schema symbols). This favors precision
+ * over recall: a clean scan is not a proof of compatibility, only the absence of
+ * known high-signal markers. AST-based call-site analysis is planned for v2.
+ *
+ * Scoping note: auth-layer deprecations (e.g. OAuth 2.0 Dynamic Client
+ * Registration, PR #2858) are surfaced as advisories rather than rules — they
+ * have no reliable SDK-symbol signature and overlap heavily with non-MCP OAuth
+ * code, so a rule would be noisier than useful.
+ */
+
+export type Severity = "error" | "warning";
+export type Kind = "removed" | "deprecated";
+export type Confidence = "high" | "medium";
+
+export interface Rule {
+  /** Stable rule id, e.g. "mcp-2567-session-id". */
+  id: string;
+  /** Human-readable feature name. */
+  feature: string;
+  /** Lifecycle state in the 2026-07-28 RC. */
+  kind: Kind;
+  /** error = breaking now; warning = deprecated, still works. */
+  severity: Severity;
+  /** Originating Spec Enhancement Proposal. */
+  sep: string;
+  /** Spec revision that introduces the change. */
+  specVersion: string;
+  /** One-line description of what changed. */
+  summary: string;
+  /** Migration guidance. */
+  replacement: string;
+  /** Confidence that a match is a true positive. */
+  confidence: Confidence;
+  /** Regex source strings; a line matching ANY pattern flags the rule once. */
+  patterns: string[];
+  /** Reference URL. */
+  docs: string;
+}
+
+/** The spec revision this tool targets. */
+export const SPEC_TARGET = "2026-07-28";
+
+/** RC locked 2026-05-21; final specification published 2026-07-28. */
+export const SPEC_FINAL_DATE = "2026-07-28";
+
+/** Minimum window (months) a feature stays Deprecated before it is removal-eligible (SEP-2596). */
+export const DEPRECATION_WINDOW_MONTHS = 12;
+
+const CHANGELOG = "https://modelcontextprotocol.io/specification/draft/changelog";
+
+export const rules: Rule[] = [
+  // ---------------------------------------------------------------------------
+  // REMOVED — breaking changes (severity: error)
+  // ---------------------------------------------------------------------------
+  {
+    id: "mcp-2567-session-id",
+    feature: "Mcp-Session-Id header / protocol-level sessions",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2567",
+    specVersion: SPEC_TARGET,
+    summary:
+      "Protocol-level sessions and the Mcp-Session-Id header are removed from the Streamable HTTP transport.",
+    replacement:
+      "Use explicit, server-minted handles (e.g. a basket_id returned by a tool) passed back as ordinary tool arguments on later calls. Do not rely on per-connection server state.",
+    confidence: "high",
+    patterns: ["Mcp-Session-Id"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2575-initialize",
+    feature: "initialize / notifications/initialized handshake",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2575",
+    specVersion: SPEC_TARGET,
+    summary:
+      "MCP is now stateless: the initialize / notifications/initialized handshake is removed.",
+    replacement:
+      "Carry protocol version, client identity, and capabilities in _meta on every request (io.modelcontextprotocol/protocolVersion, /clientInfo, /clientCapabilities). Implement server/discover for capability negotiation; version mismatches return UnsupportedProtocolVersionError.",
+    confidence: "high",
+    patterns: [
+      "InitializeRequestSchema",
+      "InitializedNotificationSchema",
+      "notifications/initialized",
+    ],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2575-ping",
+    feature: "ping method",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2575",
+    specVersion: SPEC_TARGET,
+    summary: "The ping method is removed.",
+    replacement:
+      "Drop ping-based liveness checks; rely on ordinary request/response and transport-level health. There is no protocol-level ping in the stateless model.",
+    confidence: "high",
+    patterns: ["PingRequestSchema"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2575-logging-setlevel",
+    feature: "logging/setLevel",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2575",
+    specVersion: SPEC_TARGET,
+    summary:
+      "logging/setLevel is removed. Log level is now set per-request via io.modelcontextprotocol/logLevel in _meta.",
+    replacement:
+      "Set log level per request in _meta (io.modelcontextprotocol/logLevel). Servers MUST NOT emit notifications/message for requests that did not include this field.",
+    confidence: "high",
+    patterns: ["logging/setLevel", "SetLevelRequestSchema"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2575-roots-list-changed",
+    feature: "notifications/roots/list_changed",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2575",
+    specVersion: SPEC_TARGET,
+    summary: "The notifications/roots/list_changed notification is removed.",
+    replacement:
+      "Roots itself is also deprecated (SEP-2577); pass directories/files as tool parameters, resource URIs, or server configuration instead of tracking a roots list.",
+    confidence: "high",
+    patterns: ["notifications/roots/list_changed", "RootsListChangedNotificationSchema"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2575-resource-subscribe",
+    feature: "resources/subscribe & resources/unsubscribe",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2575",
+    specVersion: SPEC_TARGET,
+    summary:
+      "The HTTP GET stream plus resources/subscribe and resources/unsubscribe are replaced by subscriptions/listen.",
+    replacement:
+      "Open a single long-lived POST-response stream via subscriptions/listen and opt in to notification types (toolsListChanged, promptsListChanged, resourcesListChanged, resourceSubscriptions).",
+    confidence: "high",
+    patterns: [
+      "resources/subscribe(?![\\w/])",
+      "resources/unsubscribe(?![\\w/])",
+      "SubscribeRequestSchema",
+      "UnsubscribeRequestSchema",
+    ],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2575-last-event-id",
+    feature: "SSE stream resumability (Last-Event-ID)",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2575",
+    specVersion: SPEC_TARGET,
+    summary:
+      "SSE stream resumability and message redelivery (the Last-Event-ID header and SSE event IDs) are removed from Streamable HTTP.",
+    replacement:
+      "A broken response stream loses the in-flight request; re-issue it as a new request with a new request ID. Do not depend on Last-Event-ID resumption.",
+    confidence: "high",
+    patterns: ["Last-Event-ID"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2322-elicitation-complete",
+    feature: "notifications/elicitation/complete & elicitationId",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2322",
+    specVersion: SPEC_TARGET,
+    summary:
+      "The notifications/elicitation/complete notification and the elicitationId field (both added in 2025-11-25) are removed under the Multi Round-Trip Requests (MRTR) pattern.",
+    replacement:
+      "Under MRTR the client learns an out-of-band outcome by retrying the original request. Encode any correlation identifier you need in requestState instead of elicitationId.",
+    confidence: "high",
+    patterns: ["notifications/elicitation/complete", "elicitationId"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2322-server-initiated",
+    feature: "Server-initiated requests (sampling/createMessage, roots/list, elicitation/create)",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2322",
+    specVersion: SPEC_TARGET,
+    summary:
+      "Server-initiated requests are replaced by the Multi Round-Trip Requests (MRTR) pattern. Servers no longer push roots/list, sampling/createMessage, or elicitation/create at the client.",
+    replacement:
+      "Return an InputRequiredResult (resultType: \"input_required\") whose inputRequests carries what you need; the client replies with inputResponses on a retry of the original request.",
+    confidence: "medium",
+    patterns: ["sampling/createMessage", "elicitation/create"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2663-tasks-list",
+    feature: "tasks/list",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2663",
+    specVersion: SPEC_TARGET,
+    summary:
+      "tasks/list is removed from the redesigned Tasks extension (scoping issues without sessions).",
+    replacement:
+      "Track task handles you returned rather than listing them. Use tasks/get to poll, tasks/update for client-to-server input, and tasks/cancel.",
+    confidence: "high",
+    patterns: ["tasks/list(?![\\w])"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2663-tasks-result",
+    feature: "tasks/result (blocking)",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2663",
+    specVersion: SPEC_TARGET,
+    summary:
+      "The blocking tasks/result method is replaced by polling. Experimental tasks moved out of core into the io.modelcontextprotocol/tasks extension.",
+    replacement:
+      "Poll with tasks/get instead of blocking on tasks/result. Anyone who shipped against the 2025-11-25 experimental Tasks API must migrate.",
+    confidence: "high",
+    patterns: ["tasks/result(?![\\w])"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2164-error-32002",
+    feature: "Resource-not-found error code -32002",
+    kind: "removed",
+    severity: "error",
+    sep: "SEP-2164",
+    specVersion: SPEC_TARGET,
+    summary:
+      "The resource-not-found error code changes from the MCP-custom -32002 to the JSON-RPC standard -32602 (Invalid Params).",
+    replacement:
+      "Return -32602 for a missing resource. Also note the error-code renumbering: -32001 -> -32020, -32003 -> -32021, -32004 -> -32022.",
+    confidence: "medium",
+    patterns: ["(?<![\\w-])-32002\\b"],
+    // The changelog prose omits the SEP number; link the PR so users can verify.
+    docs: "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2164",
+  },
+
+  // ---------------------------------------------------------------------------
+  // DEPRECATED — still works, plan migration (severity: warning)
+  // ---------------------------------------------------------------------------
+  {
+    id: "mcp-2577-sampling",
+    feature: "Sampling",
+    kind: "deprecated",
+    severity: "warning",
+    sep: "SEP-2577",
+    specVersion: SPEC_TARGET,
+    summary:
+      "The Sampling feature is deprecated (annotation-only, still functional). New implementations should not adopt it.",
+    replacement:
+      "Integrate directly with an LLM provider API instead of Sampling. Note: the server-initiated sampling/createMessage flow also moves to the MRTR pattern (SEP-2322).",
+    confidence: "high",
+    patterns: ["CreateMessageRequestSchema"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2577-roots",
+    feature: "Roots",
+    kind: "deprecated",
+    severity: "warning",
+    sep: "SEP-2577",
+    specVersion: SPEC_TARGET,
+    summary:
+      "The Roots feature is deprecated (annotation-only, still functional). New implementations should not adopt it.",
+    replacement:
+      "Pass directories or files via tool parameters, resource URIs, or server configuration instead of Roots.",
+    confidence: "high",
+    patterns: ["ListRootsRequestSchema"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2577-logging",
+    feature: "Logging (protocol-level)",
+    kind: "deprecated",
+    severity: "warning",
+    sep: "SEP-2577",
+    specVersion: SPEC_TARGET,
+    summary:
+      "Protocol-level Logging is deprecated (annotation-only, still functional). New implementations should not adopt it.",
+    replacement:
+      "Log to stderr for stdio transports, or use OpenTelemetry for structured observability instead of protocol-level logging.",
+    confidence: "high",
+    patterns: ["LoggingMessageNotificationSchema"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2596-http-sse-transport",
+    feature: "HTTP+SSE transport",
+    kind: "deprecated",
+    severity: "warning",
+    sep: "SEP-2596",
+    specVersion: SPEC_TARGET,
+    summary:
+      "The HTTP+SSE transport (deprecated since 2025-03-26) is reclassified as Deprecated under the feature lifecycle policy.",
+    replacement:
+      "Migrate to the Streamable HTTP transport.",
+    confidence: "high",
+    patterns: ["SSEServerTransport", "SSEClientTransport"],
+    docs: CHANGELOG,
+  },
+  {
+    id: "mcp-2596-include-context",
+    feature: 'includeContext "thisServer" / "allServers"',
+    kind: "deprecated",
+    severity: "warning",
+    sep: "SEP-2596",
+    specVersion: SPEC_TARGET,
+    summary:
+      'The includeContext values "thisServer" and "allServers" (soft-deprecated since 2025-11-25) are now Deprecated. They will be removed no later than the Sampling feature.',
+    replacement:
+      'Omit includeContext or use "none".',
+    confidence: "medium",
+    patterns: ["includeContext[^\\n]*[\"'](thisServer|allServers)[\"']"],
+    docs: CHANGELOG,
+  },
+];
+
+export interface Advisory {
+  title: string;
+  sep: string;
+  detail: string;
+}
+
+/**
+ * Changes that matter for migration but have no reliable static signature.
+ * Always surfaced in the report so the checklist is honest about its blind spots.
+ */
+export const advisories: Advisory[] = [
+  {
+    title: "All results must carry a resultType field",
+    sep: "SEP-2322",
+    detail:
+      'Every result now requires resultType ("complete" or "input_required"). Clients MUST treat results from earlier-protocol servers that omit it as "complete".',
+  },
+  {
+    title: "Servers MUST implement server/discover",
+    sep: "SEP-2575",
+    detail:
+      "server/discover advertises supported protocol versions, capabilities, and identity. Clients may call it for up-front version selection or as a STDIO backward-compat probe.",
+  },
+  {
+    title: "List/read results must carry ttlMs and cacheScope (CacheableResult)",
+    sep: "SEP-2549",
+    detail:
+      "tools/list, prompts/list, resources/list, resources/read, and resources/templates/list must return ttlMs (freshness hint) and cacheScope (\"public\"|\"private\").",
+  },
+  {
+    title: "Streamable HTTP POST requires Mcp-Method and Mcp-Name headers",
+    sep: "SEP-2243",
+    detail:
+      "Add the standard Mcp-Method and Mcp-Name headers on Streamable HTTP POST requests; custom headers from tool parameters use x-mcp-header.",
+  },
+  {
+    title: "Error code renumbering",
+    sep: "SEP-2575",
+    detail:
+      "HeaderMismatch -32001 -> -32020, MissingRequiredClientCapability -32003 -> -32021, UnsupportedProtocolVersion -32004 -> -32022. Range -32020..-32099 is now reserved for the MCP spec.",
+  },
+  {
+    title: "OAuth 2.0 Dynamic Client Registration (RFC 7591) is deprecated",
+    sep: "PR #2858",
+    detail:
+      "Prefer Client ID Metadata Documents for client registration. DCR remains for backward compatibility with authorization servers that do not support CIMD.",
+  },
+];

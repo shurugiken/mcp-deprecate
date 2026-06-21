@@ -1,0 +1,37 @@
+name: "MCP Deprecate"
+description: "Fail CI when an MCP server uses protocol features removed or deprecated by the 2026-07-28 spec release candidate."
+author: "Kwashawn Warren"
+branding:
+  icon: "alert-triangle"
+  color: "orange"
+inputs:
+  path:
+    description: "File or directory to scan."
+    required: false
+    default: "."
+  fail-on:
+    description: "Exit non-zero on findings at this level: error | warning | none."
+    required: false
+    default: "error"
+  format:
+    description: "Output format: text | md | json."
+    required: false
+    default: "text"
+  version:
+    description: "npm version or dist-tag of mcp-deprecate to run."
+    required: false
+    default: "latest"
+runs:
+  using: "composite"
+  steps:
+    - shell: bash
+      env:
+        MCP_VERSION: ${{ inputs.version }}
+        MCP_PATH: ${{ inputs.path }}
+        MCP_FORMAT: ${{ inputs.format }}
+        MCP_FAIL_ON: ${{ inputs.fail-on }}
+      run: >
+        npx -y "mcp-deprecate@${MCP_VERSION}"
+        "${MCP_PATH}"
+        --format "${MCP_FORMAT}"
+        --fail-on "${MCP_FAIL_ON}"

@@ -1,0 +1,113 @@
+import { describe, it, expect } from "vitest";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { scanContent, scanPath, summarize } from "../src/scanner.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const fixture = (name: string) => path.join(here, "fixtures", name);
+
+describe("scanContent", () => {
+  it("flags Mcp-Session-Id as a breaking error", () => {
+    const f = scanContent('const id = headers["Mcp-Session-Id"];', "x.ts");
+    expect(f).toHaveLength(1);
+    expect(f[0]!.ruleId).toBe("mcp-2567-session-id");
+    expect(f[0]!.severity).toBe("error");
+  });
+
+  it("reports 1-based line and column", () => {
+    const f = scanContent("\n  logging/setLevel", "x.ts");
+    expect(f[0]!.line).toBe(2);
+    expect(f[0]!.column).toBe(3);
+  });
+
+  it("matches the -32002 error code precisely", () => {
+    expect(scanContent("return error(-32002)", "x.ts")).toHaveLength(1);
+    expect(scanContent("return error(-320021)", "x.ts")).toHaveLength(0);
+    expect(scanContent("return error(-32602)", "x.ts")).toHaveLength(0);
+  });
+
+  it("treats deprecated features as warnings", () => {
+    const f = scanContent("new SSEServerTransport(path, res)", "x.ts");
+    expect(f[0]!.ruleId).toBe("mcp-2596-http-sse-transport");
+    expect(f[0]!.severity).toBe("warning");
+  });
+
+  it("returns nothing for clean code", () => {
+    const f = scanContent('server.registerTool("echo", {}, async () => ({}));', "x.ts");
+    expect(f).toHaveLength(0);
+  });
+
+  it("lets distinct rules flag the same line", () => {
+    const f = scanContent('"Mcp-Session-Id" then "tasks/list"', "x.ts");
+    const ids = f.map((x) => x.ruleId);
+    expect(ids).toContain("mcp-2567-session-id");
+    expect(ids).toContain("mcp-2663-tasks-list");
+  });
+});
+
+describe("scanPath over fixtures", () => {
+  it("finds nothing in the clean fixture", async () => {
+    const f = await scanPath(fixture("clean-server.ts"));
+    expect(f).toHaveLength(0);
+  });
+
+  it("finds both errors and warnings in the legacy fixture", async () => {
+    const f = await scanPath(fixture("legacy-server.ts"));
+    const s = summarize(f);
+    expect(s.errors).toBeGreaterThan(0);
+    expect(s.warnings).toBeGreaterThan(0);
+
+    const ids = new Set(f.map((x) => x.ruleId));
+    expect(ids.has("mcp-2575-initialize")).toBe(true);
+    expect(ids.has("mcp-2164-error-32002")).toBe(true);
+    expect(ids.has("mcp-2596-http-sse-transport")).toBe(true);
+  });
+
+  it("sorts findings by file then line", async () => {
+    const f = await scanPath(fixture("legacy-server.ts"));
+    for (let i = 1; i < f.length; i++) {
+      expect(f[i]!.line).toBeGreaterThanOrEqual(f[i - 1]!.line);
+    }
+  });
+});
+
+describe("precision — no false positives", () => {
+  it("ignores deprecated tokens that appear only in a comment", () => {
+    expect(scanContent("// migrated away from logging/setLevel", "x.ts")).toHaveLength(0);
+    expect(scanContent("# old: tasks/list", "x.py")).toHaveLength(0);
+    expect(scanContent('const u = "http://example.com/Mcp-Session-Id"; // url, not a header', "x.ts"))
+      .toHaveLength(1); // the string literal still counts
+  });
+
+  it("still flags real code with a trailing comment", () => {
+    const f = scanContent("call('logging/setLevel') // TODO remove", "x.ts");
+    expect(f).toHaveLength(1);
+    expect(f[0]!.ruleId).toBe("mcp-2575-logging-setlevel");
+  });
+
+  it("does not flag a non-MCP createMessage() call", () => {
+    expect(scanContent("await llm.createMessage({ messages })", "x.ts")).toHaveLength(0);
+    expect(scanContent("CreateMessageRequestSchema", "x.ts")[0]!.ruleId).toBe("mcp-2577-sampling");
+  });
+
+  it("only flags includeContext paired with a deprecated value", () => {
+    expect(scanContent("opts.includeContext = 'none'", "x.ts")).toHaveLength(0);
+    expect(scanContent("const region = 'thisServer'", "x.ts")).toHaveLength(0);
+    expect(scanContent('includeContext: "thisServer"', "x.ts")[0]!.ruleId).toBe(
+      "mcp-2596-include-context",
+    );
+  });
+
+  it("anchors slash-delimited method names", () => {
+    expect(scanContent('"tasks/listStatus"', "x.ts")).toHaveLength(0);
+    expect(scanContent('"resources/subscriber"', "x.ts")).toHaveLength(0);
+    expect(scanContent('"tasks/list"', "x.ts")[0]!.ruleId).toBe("mcp-2663-tasks-list");
+  });
+
+  it("no longer mislabels deprecated roots/list as a removal error", () => {
+    expect(scanContent('"roots/list"', "x.ts")).toHaveLength(0);
+    const changed = scanContent('"notifications/roots/list_changed"', "x.ts");
+    expect(changed).toHaveLength(1);
+    expect(changed[0]!.ruleId).toBe("mcp-2575-roots-list-changed");
+  });
+});

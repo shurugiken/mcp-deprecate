@@ -1,0 +1,123 @@
+# mcp-deprecate
+
+[![CI](https://github.com/shurugiken/mcp-deprecate/actions/workflows/ci.yml/badge.svg)](https://github.com/shurugiken/mcp-deprecate/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Scan an MCP server for protocol features **deprecated or removed by the [2026-07-28 specification release candidate](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/)**, and get a dated migration checklist.
+
+The 2026-07-28 RC is the largest revision of the Model Context Protocol since launch — it makes the protocol stateless, removes the `initialize` handshake and `Mcp-Session-Id`, and deprecates Roots, Sampling, and Logging. The spec ships the deprecation list as prose with a [12-month feature-lifecycle policy](https://modelcontextprotocol.io/specification/draft/changelog), but no tooling to find where your code is affected. `mcp-deprecate` is that tooling.
+
+It ships as three surfaces over one rule engine: a **CLI**, a **GitHub Action** CI gate, and an **MCP server**.
+
+## What it flags
+
+Two severities, and the difference matters:
+
+| Severity | Meaning | Examples |
+|---|---|---|
+| 🔴 **error** | **Removed** in the RC — breaking against a final-spec server | `Mcp-Session-Id`, the `initialize` handshake, `logging/setLevel`, `resources/subscribe`, `tasks/list`, error code `-32002`, server-initiated `sampling/createMessage` |
+| 🟡 **warning** | **Deprecated** — still works, but removable no sooner than 12 months out | Roots, Sampling, Logging, the HTTP+SSE transport, `includeContext: "thisServer"/"allServers"` |
+
+It also prints a **manual-review checklist** for changes that have no reliable static signature (e.g. the new required `resultType` field, `server/discover`, `CacheableResult` fields). Every rule cites its originating SEP.
+
+## Install
+
+```bash
+npm install -g mcp-deprecate
+# or run without installing:
+npx mcp-deprecate ./src
+```
+
+## 1. CLI
+
+```bash
+mcp-deprecate [path] [options]
+```
+
+```text
+$ mcp-deprecate ./src
+...
+  ERROR   12:3  initialize / notifications/initialized handshake  [mcp-2575-initialize · SEP-2575]
+          MCP is now stateless: the initialize / notifications/initialized handshake is removed.
+          → Carry protocol version, client identity, and capabilities in _meta on every request.
+
+Summary: 14 error(s), 6 warning(s) across 1 file(s).
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `-f, --format <fmt>` | `text` | `text`, `md`, or `json` |
+| `--fail-on <lvl>` | `error` | Exit non-zero on `error`, `warning`, or `none` |
+| `--no-advisories` | | Hide the manual-review checklist |
+
+Generate a migration document:
+
+```bash
+mcp-deprecate . --format md > MIGRATION.md
+```
+
+Exit codes: `0` clean · `1` findings at/above `--fail-on` · `2` usage/scan error.
+
+## 2. GitHub Action
+
+Gate pull requests so no one reintroduces a removed feature:
+
+```yaml
+# .github/workflows/mcp-compat.yml
+name: MCP compat
+on: [pull_request]
+jobs:
+  mcp-deprecate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shurugiken/mcp-deprecate@v1
+        with:
+          path: "src"
+          fail-on: "error"   # use "warning" for a strict gate
+```
+
+## 3. MCP server
+
+Run `mcp-deprecate` itself as an MCP server so an agent can lint other MCP servers:
+
+```json
+{
+  "mcpServers": {
+    "mcp-deprecate": {
+      "command": "npx",
+      "args": ["-y", "--package", "mcp-deprecate", "mcp-deprecate-server"]
+    }
+  }
+}
+```
+
+Tools: `scan_source(path, format?)`, `check_spec_compat(path)`, `list_rules()`.
+
+## Library
+
+```ts
+import { scanPath, render, summarize } from "mcp-deprecate";
+
+const findings = await scanPath("./src");
+console.log(render(findings, { format: "md" }));
+console.log(summarize(findings)); // { errors, warnings, total, filesWithFindings }
+```
+
+## How it works & limitations
+
+Detection is **signature-based**: distinctive protocol method strings (`logging/setLevel`), headers (`Mcp-Session-Id`), error codes (`-32002`), and official TypeScript SDK schema symbols (`InitializeRequestSchema`). This favors precision over recall — **a clean scan is not a proof of compatibility**, only the absence of known high-signal markers. Scans `.ts/.tsx/.js/.jsx/.mjs/.cjs/.py/.json`.
+
+Known limits: comments are stripped before matching (a feature named only in a comment won't flag); raw method-string calls like `{ method: "ping" }` are not detected; symlinked files and files over 2 MB are skipped during directory walks; the library entrypoint is ESM-only.
+
+**Roadmap:** AST-based call-site analysis (ts-morph), deeper Python SDK coverage, and a runtime prober that boots a server and checks advertised capabilities against the RC.
+
+## Sources
+
+- [MCP 2026-07-28 release candidate announcement](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/)
+- [Draft specification changelog](https://modelcontextprotocol.io/specification/draft/changelog)
+- [Deprecated features registry](https://modelcontextprotocol.io/specification/draft/deprecated)
+
+## License
+
+MIT © Kwashawn Warren

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Self-check (clean fixture must pass the gate)
+        run: node dist/cli.js test/fixtures/clean-server.ts --fail-on error
+      - name: Self-check (legacy fixture must trip the gate)
+        run: |
+          if node dist/cli.js test/fixtures/legacy-server.ts --fail-on error; then
+            echo "expected legacy fixture to fail the gate but it passed"; exit 1
+          else
+            echo "legacy fixture correctly tripped the gate"
+          fi
