@@ -23,7 +23,7 @@ server.registerTool(
   {
     title: "Scan MCP source for deprecations",
     description:
-      `Scan a file or directory for MCP protocol features deprecated or removed by the ${SPEC_TARGET} spec. Returns a formatted migration report. Reads any path provided — expose only to trusted clients.`,
+      `Scan a file or directory for MCP protocol features deprecated or removed by the ${SPEC_TARGET} spec. Returns a formatted migration report. ⚠ SECURITY: reads any path provided — expose only to trusted clients.`,
     inputSchema: {
       path: z.string().describe("File or directory to scan."),
       format: formatEnum.optional().describe("Output format (default: md)."),

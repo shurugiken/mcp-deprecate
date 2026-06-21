@@ -85,14 +85,20 @@ function parseArgs(argv: string[]): Options | { exit: number; message?: string }
       case "--format": {
         const v = takeValue();
         if (v !== "text" && v !== "md" && v !== "json")
-          return { exit: 2, message: `Invalid --format: ${v ?? "(missing)"}` };
+          return {
+            exit: 2,
+            message: `--format expects text|md|json (got "${v ?? ""}"). If that is your path, put it before the flags.`,
+          };
         opts.format = v;
         break;
       }
       case "--fail-on": {
         const v = takeValue();
         if (v !== "error" && v !== "warning" && v !== "none")
-          return { exit: 2, message: `Invalid --fail-on: ${v ?? "(missing)"}` };
+          return {
+            exit: 2,
+            message: `--fail-on expects error|warning|none (got "${v ?? ""}"). If that is your path, put it before the flags.`,
+          };
         opts.failOn = v;
         break;
       }

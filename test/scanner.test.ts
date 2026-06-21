@@ -137,12 +137,16 @@ describe("precision — no false positives", () => {
     expect(scanContent('"resources/subscribe.ts"', "x.ts")).toHaveLength(0);
   });
 
-  it("flags a raw ping method string only as a JSON-RPC key", () => {
-    expect(scanContent('client.request({ method: "ping" })', "x.ts")[0]!.ruleId).toBe("mcp-2575-ping");
-    expect(scanContent('const label = "ping";', "x.ts")).toHaveLength(0);
-    expect(scanContent('if (req.method === "ping") {}', "x.ts")).toHaveLength(0);
-    expect(scanContent('x.method = "ping"', "x.ts")).toHaveLength(0);
-    expect(scanContent('const method = "ping"', "x.ts")).toHaveLength(0);
+  it("detects ping only via the SDK schema symbol, not raw method strings", () => {
+    expect(scanContent("PingRequestSchema", "x.ts")[0]!.ruleId).toBe("mcp-2575-ping");
+    expect(scanContent('client.request({ method: "ping" })', "x.ts")).toHaveLength(0);
+    expect(scanContent('router.route({ method: "ping" })', "x.ts")).toHaveLength(0);
+  });
+
+  it("does not fire on x-prefixed header variants", () => {
+    expect(scanContent("req.headers['x-last-event-id']", "x.ts")).toHaveLength(0);
+    expect(scanContent("req.headers['x-mcp-session-id']", "x.ts")).toHaveLength(0);
+    expect(scanContent('headers["Last-Event-ID"]', "x.ts")[0]!.ruleId).toBe("mcp-2575-last-event-id");
   });
 
   it("anchors SDK schema symbols and transports to whole identifiers", () => {

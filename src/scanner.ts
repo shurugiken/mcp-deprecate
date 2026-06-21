@@ -131,7 +131,8 @@ function stripCommentsForContent(content: string, ext: string): string[] {
 /** Scan a single source string. `file` is the label attached to findings. */
 export function scanContent(content: string, file: string): Finding[] {
   const ext = extOf(file);
-  const lines = stripCommentsForContent(content, ext);
+  const noBom = content.charCodeAt(0) === 0xfeff ? content.slice(1) : content;
+  const lines = stripCommentsForContent(noBom, ext);
   const out: Finding[] = [];
   for (const { rule, regexes } of compiled) {
     for (let i = 0; i < lines.length; i++) {
@@ -179,7 +180,8 @@ export async function scanPath(target: string, opts: ScanOptions = {}): Promise<
     base = target;
     await walk(target, files, exts, ignore);
   } else {
-    base = path.dirname(target);
+    // Label single-file findings relative to cwd so JSON output keeps directory context.
+    base = process.cwd();
     // Guard against non-regular files (pipes, devices) and oversized files, but
     // surface it as an error rather than a misleading clean result.
     if (!stat.isFile()) throw new Error(`not a regular file: ${target}`);

@@ -39,7 +39,7 @@ export interface Rule {
   severity: Severity;
   /** Originating Spec Enhancement Proposal. */
   sep: string;
-  /** Spec revision that introduces the change. */
+  /** Spec revision this tool targets (always SPEC_TARGET). Earlier original-deprecation dates, if any, live in `summary`. */
   specVersion: string;
   /** One-line description of what changed. */
   summary: string;
@@ -82,7 +82,11 @@ export const rules: Rule[] = [
     replacement:
       "Use explicit, server-minted handles (e.g. a task handle or session token returned by a tool) passed back as ordinary tool arguments on later calls. Do not rely on per-connection server state.",
     confidence: "high",
-    patterns: ["Mcp-Session-Id(?![\\w-])", "mcp-session-id(?![\\w-])", "MCP-SESSION-ID(?![\\w-])"],
+    patterns: [
+      "(?<![\\w-])Mcp-Session-Id(?![\\w-])",
+      "(?<![\\w-])mcp-session-id(?![\\w-])",
+      "(?<![\\w-])MCP-SESSION-ID(?![\\w-])",
+    ],
     docs: CHANGELOG,
   },
   {
@@ -95,12 +99,12 @@ export const rules: Rule[] = [
     summary:
       "MCP is now stateless: the initialize / notifications/initialized handshake is removed.",
     replacement:
-      "Carry protocol version, client identity, and capabilities in _meta on every request (io.modelcontextprotocol/protocolVersion, /clientInfo, /clientCapabilities). Implement server/discover for capability negotiation; version mismatches return UnsupportedProtocolVersionError.",
+      "Carry protocol version, client identity, and capabilities in _meta on every request (io.modelcontextprotocol/protocolVersion, /clientInfo, /clientCapabilities). Servers MUST implement server/discover for capability negotiation (clients MAY call it); version mismatches return UnsupportedProtocolVersionError.",
     confidence: "high",
     patterns: [
       "\\bInitializeRequestSchema\\b",
       "\\bInitializedNotificationSchema\\b",
-      "notifications/initialized(?![\\w/.])",
+      "notifications/initialized(?![\\w/.-])",
     ],
     docs: CHANGELOG,
   },
@@ -115,7 +119,7 @@ export const rules: Rule[] = [
     replacement:
       "Drop ping-based liveness checks; rely on ordinary request/response and transport-level health. There is no protocol-level ping in the stateless model.",
     confidence: "high",
-    patterns: ["\\bPingRequestSchema\\b", "(?<![.\\w])[\"']?method[\"']?\\s*:\\s*[\"']ping[\"']"],
+    patterns: ["\\bPingRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -130,7 +134,7 @@ export const rules: Rule[] = [
     replacement:
       "Set log level per request in _meta (io.modelcontextprotocol/logLevel). Servers MUST NOT emit notifications/message for requests that did not include this field.",
     confidence: "high",
-    patterns: ["logging/setLevel(?![\\w/.])", "\\bSetLevelRequestSchema\\b"],
+    patterns: ["logging/setLevel(?![\\w/.-])", "\\bSetLevelRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -144,7 +148,7 @@ export const rules: Rule[] = [
     replacement:
       "This specific notification is REMOVED (breaking). The broader Roots feature is separately deprecated under SEP-2577 — still functional, but don't adopt it in new code. Pass directories/files as tool parameters, resource URIs, or server configuration instead of tracking a roots list.",
     confidence: "high",
-    patterns: ["notifications/roots/list_changed(?![\\w/.])", "\\bRootsListChangedNotificationSchema\\b"],
+    patterns: ["notifications/roots/list_changed(?![\\w/.-])", "\\bRootsListChangedNotificationSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -160,8 +164,8 @@ export const rules: Rule[] = [
       "Open a single long-lived POST-response stream via subscriptions/listen and opt in to notification types (toolsListChanged, promptsListChanged, resourcesListChanged, resourceSubscriptions).",
     confidence: "high",
     patterns: [
-      "resources/subscribe(?![\\w/.])",
-      "resources/unsubscribe(?![\\w/.])",
+      "resources/subscribe(?![\\w/.-])",
+      "resources/unsubscribe(?![\\w/.-])",
       "\\bSubscribeRequestSchema\\b",
       "\\bUnsubscribeRequestSchema\\b",
     ],
@@ -179,7 +183,11 @@ export const rules: Rule[] = [
     replacement:
       "A broken response stream loses the in-flight request; re-issue it as a new request with a new request ID. Do not depend on Last-Event-ID resumption.",
     confidence: "high",
-    patterns: ["Last-Event-ID(?![\\w-])", "last-event-id(?![\\w-])", "LAST-EVENT-ID(?![\\w-])"],
+    patterns: [
+      "(?<![\\w-])Last-Event-ID(?![\\w-])",
+      "(?<![\\w-])last-event-id(?![\\w-])",
+      "(?<![\\w-])LAST-EVENT-ID(?![\\w-])",
+    ],
     docs: CHANGELOG,
   },
   {
@@ -190,12 +198,12 @@ export const rules: Rule[] = [
     sep: "SEP-2322",
     specVersion: SPEC_TARGET,
     summary:
-      "The notifications/elicitation/complete notification and the elicitationId field (both added in 2025-11-25) are removed under the Multi Round-Trip Requests (MRTR) pattern.",
+      "The notifications/elicitation/complete notification and the elicitationId field of URL-mode elicitation requests (both added in 2025-11-25) are removed under the Multi Round-Trip Requests (MRTR) pattern.",
     replacement:
       "Under MRTR the client learns an out-of-band outcome by retrying the original request. Encode any correlation identifier you need in requestState instead of elicitationId.",
     confidence: "high",
     patterns: [
-      "notifications/elicitation/complete(?![\\w/.])",
+      "notifications/elicitation/complete(?![\\w/.-])",
       "elicitationId\\b",
       "\\bElicitationCompleteNotificationSchema\\b",
     ],
@@ -213,7 +221,7 @@ export const rules: Rule[] = [
     replacement:
       "Return an InputRequiredResult (resultType: \"input_required\") whose inputRequests carries what you need; the client replies with inputResponses on a retry of the original request.",
     confidence: "medium",
-    patterns: ["sampling/createMessage(?![\\w/.])", "elicitation/create(?![\\w/.])"],
+    patterns: ["sampling/createMessage(?![\\w/.-])", "elicitation/create(?![\\w/.-])"],
     docs: CHANGELOG,
   },
   {
@@ -228,7 +236,7 @@ export const rules: Rule[] = [
     replacement:
       "Track task handles you returned rather than listing them. Use tasks/get to poll, tasks/update for client-to-server input, and tasks/cancel.",
     confidence: "high",
-    patterns: ["tasks/list(?![\\w/.])", "\\bListTasksRequestSchema\\b"],
+    patterns: ["tasks/list(?![\\w/.-])", "\\bListTasksRequestSchema\\b"],
     docs: CHANGELOG,
   },
   {
@@ -243,7 +251,7 @@ export const rules: Rule[] = [
     replacement:
       "Poll with tasks/get instead of blocking on tasks/result. Use tasks/update for client-to-server input and tasks/cancel to abort in-flight tasks. Anyone who shipped against the 2025-11-25 experimental Tasks API must migrate.",
     confidence: "high",
-    patterns: ["tasks/result(?![\\w/.])"],
+    patterns: ["tasks/result(?![\\w/.-])"],
     docs: CHANGELOG,
   },
   {
@@ -318,8 +326,8 @@ export const rules: Rule[] = [
     kind: "deprecated",
     severity: "warning",
     sep: "SEP-2596",
-    // Originally deprecated in 2025-03-26; the 2026-07-28 RC only reclassified it.
-    specVersion: "2025-03-26",
+    // Targets the RC; this transport was originally deprecated 2025-03-26 (see summary).
+    specVersion: SPEC_TARGET,
     summary:
       "The HTTP+SSE transport (deprecated since 2025-03-26) is reclassified as Deprecated under the feature lifecycle policy.",
     replacement:
@@ -334,8 +342,8 @@ export const rules: Rule[] = [
     kind: "deprecated",
     severity: "warning",
     sep: "SEP-2596",
-    // Deprecated since 2025-11-25; the 2026-07-28 RC placed it under the lifecycle policy.
-    specVersion: "2025-11-25",
+    // Targets the RC; originally deprecated 2025-11-25 (see summary).
+    specVersion: SPEC_TARGET,
     summary:
       'The includeContext values "thisServer" and "allServers" (soft-deprecated since 2025-11-25) are now Deprecated. They will be removed no later than the Sampling feature.',
     replacement:
