@@ -58,10 +58,11 @@ function extOf(file: string): string {
 }
 
 /**
- * Strip comment text from source so a deprecated token mentioned only in a
- * comment is not reported. Tracks multi-line block comments (`/* ... *​/`) across
- * lines and is string-aware for `//` and `#` line comments. (Multi-line template
- * literals are not tracked — a rare single-line-only edge case.)
+ * Strip comment text so a token mentioned only in a comment is not reported.
+ * Tracks multi-line block comments across lines. Quote state is tracked solely to
+ * avoid mistaking a `//` or `/*` inside a string literal for a comment delimiter —
+ * string CONTENT is not suppressed and still matches rules. (Multi-line template
+ * literals are not tracked.)
  */
 function stripCommentsForContent(content: string, ext: string): string[] {
   const rawLines = content.split(/\r?\n/);

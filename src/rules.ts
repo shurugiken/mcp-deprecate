@@ -58,8 +58,9 @@ export const SPEC_TARGET = "2026-07-28";
 
 /**
  * Default minimum window (months) a feature stays Deprecated before removal (SEP-2596).
- * Some features have explicitly shortened windows — e.g. the HTTP+SSE transport is
- * removable three months after SEP-2596 reaches Final (see mcp-2596-http-sse-transport).
+ * Some features differ from this floor via a transition provision — e.g. the HTTP+SSE
+ * transport (deprecated 2025-03-26, before this policy) is removable three months after
+ * SEP-2596 reaches Final (see mcp-2596-http-sse-transport).
  */
 export const DEPRECATION_WINDOW_MONTHS = 12;
 
@@ -114,7 +115,7 @@ export const rules: Rule[] = [
     replacement:
       "Drop ping-based liveness checks; rely on ordinary request/response and transport-level health. There is no protocol-level ping in the stateless model.",
     confidence: "high",
-    patterns: ["PingRequestSchema", "(?<![.\\w])method(?![.\\w])[^\\n]{0,8}[\"']ping[\"']"],
+    patterns: ["PingRequestSchema", "(?<![.\\w])[\"']?method[\"']?\\s*:\\s*[\"']ping[\"']"],
     docs: CHANGELOG,
   },
   {
@@ -193,7 +194,11 @@ export const rules: Rule[] = [
     replacement:
       "Under MRTR the client learns an out-of-band outcome by retrying the original request. Encode any correlation identifier you need in requestState instead of elicitationId.",
     confidence: "high",
-    patterns: ["notifications/elicitation/complete(?![\\w/.])", "elicitationId\\b"],
+    patterns: [
+      "notifications/elicitation/complete(?![\\w/.])",
+      "elicitationId\\b",
+      "ElicitationCompleteNotificationSchema",
+    ],
     docs: CHANGELOG,
   },
   {
@@ -223,7 +228,7 @@ export const rules: Rule[] = [
     replacement:
       "Track task handles you returned rather than listing them. Use tasks/get to poll, tasks/update for client-to-server input, and tasks/cancel.",
     confidence: "high",
-    patterns: ["tasks/list(?![\\w/.])"],
+    patterns: ["tasks/list(?![\\w/.])", "ListTasksRequestSchema"],
     docs: CHANGELOG,
   },
   {
@@ -253,7 +258,7 @@ export const rules: Rule[] = [
     replacement:
       "Return -32602 (Invalid Params) for a missing resource, aligning with the JSON-RPC 2.0 specification. (The unrelated -32001/-32003/-32004 renumbering is covered separately under SEP-2575.)",
     confidence: "medium",
-    patterns: ["(?<![\\w-])-32002(?![\\w.])"],
+    patterns: ["(?<![\\w-])-32002(?![\\w.-])"],
     // The changelog prose does not cite a SEP inline; SEP-2164 is confirmed via the linked PR.
     docs: "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2164",
   },
@@ -312,13 +317,14 @@ export const rules: Rule[] = [
     kind: "deprecated",
     severity: "warning",
     sep: "SEP-2596",
-    specVersion: SPEC_TARGET,
+    // Originally deprecated in 2025-03-26; the 2026-07-28 RC only reclassified it.
+    specVersion: "2025-03-26",
     summary:
       "The HTTP+SSE transport (deprecated since 2025-03-26) is reclassified as Deprecated under the feature lifecycle policy.",
     replacement:
       "Migrate to the Streamable HTTP transport. Earliest removal: three months after SEP-2596 reaches Final (set explicitly in SEP-2596, not the standard 12-month window; see the deprecated features registry for the date).",
     confidence: "high",
-    patterns: ["(?<![\\w])SSEServerTransport", "(?<![\\w])SSEClientTransport"],
+    patterns: ["(?<![\\w])SSEServerTransport(?![\\w])", "(?<![\\w])SSEClientTransport(?![\\w])"],
     docs: CHANGELOG,
   },
   {
@@ -327,7 +333,8 @@ export const rules: Rule[] = [
     kind: "deprecated",
     severity: "warning",
     sep: "SEP-2596",
-    specVersion: SPEC_TARGET,
+    // Deprecated since 2025-11-25; the 2026-07-28 RC placed it under the lifecycle policy.
+    specVersion: "2025-11-25",
     summary:
       'The includeContext values "thisServer" and "allServers" (soft-deprecated since 2025-11-25) are now Deprecated. They will be removed no later than the Sampling feature.',
     replacement:

@@ -137,11 +137,21 @@ describe("precision — no false positives", () => {
     expect(scanContent('"resources/subscribe.ts"', "x.ts")).toHaveLength(0);
   });
 
-  it("flags a raw ping method string only in method context", () => {
+  it("flags a raw ping method string only as a JSON-RPC key", () => {
     expect(scanContent('client.request({ method: "ping" })', "x.ts")[0]!.ruleId).toBe("mcp-2575-ping");
     expect(scanContent('const label = "ping";', "x.ts")).toHaveLength(0);
     expect(scanContent('if (req.method === "ping") {}', "x.ts")).toHaveLength(0);
     expect(scanContent('x.method = "ping"', "x.ts")).toHaveLength(0);
+    expect(scanContent('const method = "ping"', "x.ts")).toHaveLength(0);
+  });
+
+  it("anchors SDK schema symbols and transports to whole identifiers", () => {
+    expect(scanContent("class SSEServerTransportWrapper {}", "x.ts")).toHaveLength(0);
+    expect(scanContent("new SSEServerTransport()", "x.ts")[0]!.ruleId).toBe("mcp-2596-http-sse-transport");
+    expect(scanContent("ElicitationCompleteNotificationSchema", "x.ts")[0]!.ruleId).toBe(
+      "mcp-2322-elicitation-complete",
+    );
+    expect(scanContent("ListTasksRequestSchema", "x.ts")[0]!.ruleId).toBe("mcp-2663-tasks-list");
   });
 
   it("strips multi-line block comments across lines", () => {
