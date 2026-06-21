@@ -30,9 +30,16 @@ server.registerTool(
     },
   },
   async ({ path, format }) => {
-    const findings = await scanPath(path);
-    const text = render(findings, { format: format ?? "md", target: path });
-    return { content: [{ type: "text", text }] };
+    try {
+      const findings = await scanPath(path);
+      const text = render(findings, { format: format ?? "md", target: path });
+      return { content: [{ type: "text", text }] };
+    } catch (e) {
+      return {
+        content: [{ type: "text", text: `Cannot scan "${path}": ${(e as Error).message}` }],
+        isError: true,
+      };
+    }
   },
 );
 
@@ -47,20 +54,27 @@ server.registerTool(
     },
   },
   async ({ path }) => {
-    const findings = await scanPath(path);
-    const s = summarize(findings);
-    const compatible = s.errors === 0;
-    const payload = {
-      specTarget: SPEC_TARGET,
-      compatible,
-      ...s,
-      verdict: compatible
-        ? s.warnings === 0
-          ? "No known markers of removed or deprecated features."
-          : "No breaking removals, but deprecated features are in use — plan migration."
-        : "Uses features removed in the release candidate — breaking against a final-spec server.",
-    };
-    return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
+    try {
+      const findings = await scanPath(path);
+      const s = summarize(findings);
+      const compatible = s.errors === 0;
+      const payload = {
+        specTarget: SPEC_TARGET,
+        compatible,
+        ...s,
+        verdict: compatible
+          ? s.warnings === 0
+            ? "No known markers of removed or deprecated features."
+            : "No breaking removals, but deprecated features are in use — plan migration."
+          : "Uses features removed in the release candidate — breaking against a final-spec server.",
+      };
+      return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
+    } catch (e) {
+      return {
+        content: [{ type: "text", text: `Cannot scan "${path}": ${(e as Error).message}` }],
+        isError: true,
+      };
+    }
   },
 );
 

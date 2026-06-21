@@ -93,7 +93,13 @@ describe("precision — no false positives", () => {
   it("only flags includeContext paired with a deprecated value", () => {
     expect(scanContent("opts.includeContext = 'none'", "x.ts")).toHaveLength(0);
     expect(scanContent("const region = 'thisServer'", "x.ts")).toHaveLength(0);
+    // wildcard-bridge and prefixed-identifier false positives must stay clean
+    expect(scanContent('{ includeContext: "none", serverType: "thisServer" }', "x.ts")).toHaveLength(0);
+    expect(scanContent('includeContextField = "thisServer"', "x.ts")).toHaveLength(0);
     expect(scanContent('includeContext: "thisServer"', "x.ts")[0]!.ruleId).toBe(
+      "mcp-2596-include-context",
+    );
+    expect(scanContent('"includeContext": "allServers"', "x.ts")[0]!.ruleId).toBe(
       "mcp-2596-include-context",
     );
   });

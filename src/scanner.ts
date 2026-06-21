@@ -27,8 +27,8 @@ export interface ScanOptions {
 
 const DEFAULT_EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".json"];
 // Skip very large files during directory walks to avoid loading e.g. a bundled
-// asset or huge generated .json fully into memory. Explicitly-passed files are
-// always read.
+// asset or huge generated .json into memory. An explicitly-passed file that is
+// oversized or not a regular file raises an error instead of silently scanning.
 const MAX_FILE_BYTES = 2_000_000;
 const DEFAULT_IGNORE = new Set([
   "node_modules",
@@ -148,9 +148,13 @@ export async function scanPath(target: string, opts: ScanOptions = {}): Promise<
     await walk(target, files, exts, ignore);
   } else {
     base = path.dirname(target);
-    // Honor an explicit file, but still guard against non-regular files
-    // (named pipes, devices) and oversized files to avoid hangs / OOM.
-    if (stat.isFile() && stat.size <= MAX_FILE_BYTES) files.push(target);
+    // Guard against non-regular files (pipes, devices) and oversized files, but
+    // surface it as an error rather than a misleading clean result.
+    if (!stat.isFile()) throw new Error(`not a regular file: ${target}`);
+    if (stat.size > MAX_FILE_BYTES) {
+      throw new Error(`file too large (${(stat.size / 1e6).toFixed(1)} MB exceeds the 2 MB limit): ${target}`);
+    }
+    files.push(target);
   }
 
   const findings: Finding[] = [];

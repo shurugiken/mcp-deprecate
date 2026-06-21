@@ -47,7 +47,7 @@ Summary: 1 error(s), 0 warning(s) across 1 file(s).
 | Option | Default | Description |
 |---|---|---|
 | `-f, --format <fmt>` | `text` | `text`, `md`, or `json` |
-| `--fail-on <lvl>` | `error` | Exit non-zero on `error`, `warning`, or `none` |
+| `--fail-on <lvl>` | `error` | Non-zero-exit threshold: `error`, `warning`, or `none` (`none` always exits 0) |
 | `--no-advisories` | | Hide the manual-review checklist |
 
 Generate a migration document:
@@ -77,7 +77,11 @@ jobs:
           fail-on: "error"   # use "warning" for a strict gate
 ```
 
+Inputs: `path` (default `.`), `fail-on` (`error`/`warning`/`none`, default `error`), `format` (`text`/`md`/`json`, default `text`), `version` (npm dist-tag or version, default `latest`), `advisories` (`true`/`false`, default `true`).
+
 ## 3. MCP server
+
+> **Security:** the server reads any file path its client requests — it has no path allow-list. Connect it only to trusted MCP clients.
 
 Run `mcp-deprecate` itself as an MCP server so an agent can lint other MCP servers:
 

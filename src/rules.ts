@@ -53,11 +53,8 @@ export interface Rule {
   docs: string;
 }
 
-/** The spec revision this tool targets. */
+/** The spec revision this tool targets (RC locked 2026-05-21; final published 2026-07-28). */
 export const SPEC_TARGET = "2026-07-28";
-
-/** RC locked 2026-05-21; final specification published 2026-07-28. */
-export const SPEC_FINAL_DATE = "2026-07-28";
 
 /** Minimum window (months) a feature stays Deprecated before it is removal-eligible (SEP-2596). */
 export const DEPRECATION_WINDOW_MONTHS = 12;
@@ -78,9 +75,9 @@ export const rules: Rule[] = [
     summary:
       "Protocol-level sessions and the Mcp-Session-Id header are removed from the Streamable HTTP transport.",
     replacement:
-      "Use explicit, server-minted handles (e.g. a basket_id returned by a tool) passed back as ordinary tool arguments on later calls. Do not rely on per-connection server state.",
+      "Use explicit, server-minted handles (e.g. a task handle or session token returned by a tool) passed back as ordinary tool arguments on later calls. Do not rely on per-connection server state.",
     confidence: "high",
-    patterns: ["Mcp-Session-Id"],
+    patterns: ["Mcp-Session-Id", "mcp-session-id"],
     docs: CHANGELOG,
   },
   {
@@ -98,7 +95,7 @@ export const rules: Rule[] = [
     patterns: [
       "InitializeRequestSchema",
       "InitializedNotificationSchema",
-      "notifications/initialized",
+      "notifications/initialized(?![\\w/])",
     ],
     docs: CHANGELOG,
   },
@@ -128,7 +125,7 @@ export const rules: Rule[] = [
     replacement:
       "Set log level per request in _meta (io.modelcontextprotocol/logLevel). Servers MUST NOT emit notifications/message for requests that did not include this field.",
     confidence: "high",
-    patterns: ["logging/setLevel", "SetLevelRequestSchema"],
+    patterns: ["logging/setLevel(?![\\w/])", "SetLevelRequestSchema"],
     docs: CHANGELOG,
   },
   {
@@ -142,7 +139,7 @@ export const rules: Rule[] = [
     replacement:
       "Roots itself is also deprecated (SEP-2577); pass directories/files as tool parameters, resource URIs, or server configuration instead of tracking a roots list.",
     confidence: "high",
-    patterns: ["notifications/roots/list_changed", "RootsListChangedNotificationSchema"],
+    patterns: ["notifications/roots/list_changed(?![\\w/])", "RootsListChangedNotificationSchema"],
     docs: CHANGELOG,
   },
   {
@@ -177,7 +174,7 @@ export const rules: Rule[] = [
     replacement:
       "A broken response stream loses the in-flight request; re-issue it as a new request with a new request ID. Do not depend on Last-Event-ID resumption.",
     confidence: "high",
-    patterns: ["Last-Event-ID"],
+    patterns: ["Last-Event-ID", "last-event-id"],
     docs: CHANGELOG,
   },
   {
@@ -192,7 +189,7 @@ export const rules: Rule[] = [
     replacement:
       "Under MRTR the client learns an out-of-band outcome by retrying the original request. Encode any correlation identifier you need in requestState instead of elicitationId.",
     confidence: "high",
-    patterns: ["notifications/elicitation/complete", "elicitationId\\b"],
+    patterns: ["notifications/elicitation/complete(?![\\w/])", "elicitationId\\b"],
     docs: CHANGELOG,
   },
   {
@@ -207,7 +204,7 @@ export const rules: Rule[] = [
     replacement:
       "Return an InputRequiredResult (resultType: \"input_required\") whose inputRequests carries what you need; the client replies with inputResponses on a retry of the original request.",
     confidence: "medium",
-    patterns: ["sampling/createMessage", "elicitation/create"],
+    patterns: ["sampling/createMessage(?![\\w/])", "elicitation/create(?![\\w/])"],
     docs: CHANGELOG,
   },
   {
@@ -245,7 +242,7 @@ export const rules: Rule[] = [
     feature: "Resource-not-found error code -32002",
     kind: "removed",
     severity: "error",
-    sep: "SEP-2164",
+    sep: "PR #2164",
     specVersion: SPEC_TARGET,
     summary:
       "The resource-not-found error code changes from the MCP-custom -32002 to the JSON-RPC standard -32602 (Invalid Params).",
@@ -332,7 +329,7 @@ export const rules: Rule[] = [
     replacement:
       'Omit includeContext or use "none".',
     confidence: "medium",
-    patterns: ["includeContext[^\\n]*[\"'](thisServer|allServers)[\"']"],
+    patterns: ["[\"']?includeContext[\"']?\\s*[:=]\\s*[\"'](thisServer|allServers)[\"']"],
     docs: CHANGELOG,
   },
 ];

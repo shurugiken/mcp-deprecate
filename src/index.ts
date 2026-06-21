@@ -2,7 +2,6 @@ export {
   rules,
   advisories,
   SPEC_TARGET,
-  SPEC_FINAL_DATE,
   DEPRECATION_WINDOW_MONTHS,
   type Rule,
   type Advisory,

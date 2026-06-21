@@ -1,4 +1,4 @@
-import { advisories, SPEC_TARGET, SPEC_FINAL_DATE, DEPRECATION_WINDOW_MONTHS } from "./rules.js";
+import { advisories, SPEC_TARGET, DEPRECATION_WINDOW_MONTHS } from "./rules.js";
 import { summarize, type Finding } from "./scanner.js";
 
 export type ReportFormat = "text" | "md" | "json";
@@ -67,7 +67,7 @@ function renderText(findings: Finding[], target: string | undefined, showAdvisor
     `  error   = removed in ${SPEC_TARGET} (breaking against a final-spec server).`,
   );
   lines.push(
-    `  warning = deprecated; still works, removable no sooner than ${DEPRECATION_WINDOW_MONTHS} months after ${SPEC_FINAL_DATE}.`,
+    `  warning = deprecated; still works, removable no sooner than ${DEPRECATION_WINDOW_MONTHS} months after its own deprecation date (varies by feature — see the SEP).`,
   );
 
   if (showAdvisories) {
@@ -100,7 +100,7 @@ function renderMarkdown(
     `- **error** — removed in ${SPEC_TARGET}; breaking against a final-spec server.`,
   );
   md.push(
-    `- **warning** — deprecated; still works, removable no sooner than ${DEPRECATION_WINDOW_MONTHS} months after ${SPEC_FINAL_DATE}.`,
+    `- **warning** — deprecated; still works, removable no sooner than ${DEPRECATION_WINDOW_MONTHS} months after its own deprecation date (varies by feature; see the linked SEP).`,
   );
   md.push("");
 

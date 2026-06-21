@@ -24,7 +24,7 @@ describe("rule table", () => {
 
   it("gives every rule a SEP, summary, and migration guidance", () => {
     for (const r of rules) {
-      expect(r.sep).toMatch(/^SEP-\d+$/);
+      expect(r.sep).toMatch(/^(SEP-\d+|PR #\d+)$/);
       expect(r.summary.length).toBeGreaterThan(0);
       expect(r.replacement.length).toBeGreaterThan(0);
       expect(r.patterns.length).toBeGreaterThan(0);
